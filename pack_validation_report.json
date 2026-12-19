@@ -1,0 +1,43 @@
+{
+  "generated_at": "2026-12-18T10:42:48Z",
+  "total_tasks": 1,
+  "passed_tasks": 1,
+  "failed_tasks": 0,
+  "all_passed": true,
+  "results": [
+    {
+      "task": "task_003_erp_frontier_hard",
+      "task_dir": "tasks/task_003_erp_frontier_hard",
+      "passed": true,
+      "image_app_files": [
+        "app.py",
+        "dock_receipt.csv",
+        "inventory.db",
+        "seed.py"
+      ],
+      "checks": {
+        "required_files": {
+          "passed": true,
+          "details": []
+        },
+        "anti_leak": {
+          "passed": true,
+          "details": []
+        },
+        "zero_action_baseline": {
+          "passed": true,
+          "details": [
+            "Confirmed untouched container failed verify.py as expected (32 output lines)."
+          ]
+        },
+        "gold_determinism": {
+          "passed": true,
+          "details": [
+            "run_eval.py passed (exit=0)."
+          ]
+        }
+      },
+      "failures": []
+    }
+  ]
+}

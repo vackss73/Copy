@@ -1,0 +1,11 @@
+{
+  "task_id": "task_003_erp_frontier_hard",
+  "domain": "erp_multi_module",
+  "difficulty": "frontier_hard",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "total_steps": 33,
+  "determinism": "3/3"
+}

@@ -1,0 +1,6 @@
+po_id,sku,added_available,added_quarantine,final_po_status,price_variance_pct,dispute_flag,reason_code
+PO-2026-01,SKU-003,25,0,Closed,0.00,false,RECEIPT_OK
+PO-2026-02,SKU-008,24,6,Partial,3.77,false,DAMAGE_SPLIT
+PO-2026-03,SKU-014,0,20,Closed,0.00,false,LOT_RECALL
+PO-2026-04,SKU-019,0,30,Closed,2.38,false,LOT_RECALL
+PO-2026-06,SKU-031,48,0,Disputed,7.69,true,CASE_CONVERSION
