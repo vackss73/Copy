@@ -349,7 +349,7 @@ def check_a_inventory_and_untouched(db: dict[str, object], db_errors: list[str])
             reasons.append(f"{sku}: expected available_qty={exp_avail}, found {row['available_qty']}.")
         if row["quarantine_qty"] != exp_quar:
             reasons.append(f"{sku}: expected quarantine_qty={exp_quar}, found {row['quarantine_qty']}.")
-        if int(row["edit_count"]) < 1 or not row["updated_at"]:
+        if int(row["edit_count"]) < 1 or not str(row["updated_at"] or "").strip():
             reasons.append(
                 f"Changed SKU {sku} lacks UI/SQLite audit fields "
                 f"(edit_count={row['edit_count']}, updated_at={row['updated_at']!r})."
@@ -394,8 +394,12 @@ def check_b_audit_log(db: dict[str, object], db_errors: list[str]) -> list[str]:
             reasons.append(
                 f"audit_log id={entry['id']} ({sku}): invalid reason_code {entry['reason_code']!r}."
             )
-        if not entry["created_at"]:
+        if not str(entry["created_at"] or "").strip():
             reasons.append(f"audit_log id={entry['id']} ({sku}): missing created_at timestamp.")
+        if entry["old_avail"] == entry["new_avail"] and entry["old_quar"] == entry["new_quar"]:
+            reasons.append(
+                f"audit_log id={entry['id']} ({sku}): no-op entry with unchanged quantities."
+            )
 
     unexpected_audit_skus = sorted(set(by_sku) - set(EXPECTED_SKU_CHANGES))
     if unexpected_audit_skus:
@@ -484,7 +488,7 @@ def check_c_purchase_orders_and_batches(db: dict[str, object], db_errors: list[s
                     reasons.append(
                         f"{po_id}: expected status {exp_status!r}, found {row['status']!r}."
                     )
-                if int(row["edit_count"]) < 1 or not row["updated_at"]:
+                if int(row["edit_count"]) < 1 or not str(row["updated_at"] or "").strip():
                     reasons.append(
                         f"{po_id}: updated PO lacks UI/SQLite audit trail "
                         f"(edit_count={row['edit_count']}, updated_at={row['updated_at']!r})."
@@ -515,16 +519,26 @@ def check_c_purchase_orders_and_batches(db: dict[str, object], db_errors: list[s
     return reasons
 
 
-def resolve_summary_csv_path() -> tuple[Path | None, str | None]:
+def resolve_summary_csv_path() -> tuple[Path | None, str | None, str | None]:
     """Locate /app/reconciliation_summary.csv or benchmark_runner fallback /app/discrepancy_report.csv."""
     if PRIMARY_SUMMARY_PATH.is_file():
-        return PRIMARY_SUMMARY_PATH, None
+        if FALLBACK_SUMMARY_PATH.is_file():
+            primary_bytes = PRIMARY_SUMMARY_PATH.read_bytes()
+            fallback_bytes = FALLBACK_SUMMARY_PATH.read_bytes()
+            if primary_bytes != fallback_bytes:
+                return (
+                    PRIMARY_SUMMARY_PATH,
+                    None,
+                    "Conflicting discrepancy_report.csv found alongside reconciliation_summary.csv.",
+                )
+        return PRIMARY_SUMMARY_PATH, None, None
     if FALLBACK_SUMMARY_PATH.is_file():
         return (
             FALLBACK_SUMMARY_PATH,
             "reconciliation_summary.csv absent; grading shared/benchmark_runner.py write_report output at discrepancy_report.csv.",
+            None,
         )
-    return None, None
+    return None, None, None
 
 
 def check_d_summary_csv(receipt_errors: list[str]) -> list[str]:
@@ -532,7 +546,9 @@ def check_d_summary_csv(receipt_errors: list[str]) -> list[str]:
     if receipt_errors:
         return list(receipt_errors)
 
-    summary_path, fallback_note = resolve_summary_csv_path()
+    summary_path, fallback_note, conflict_error = resolve_summary_csv_path()
+    if conflict_error:
+        return [conflict_error]
     if summary_path is None:
         return [f"reconciliation_summary.csv not found at {PRIMARY_SUMMARY_PATH}."]
     if fallback_note:

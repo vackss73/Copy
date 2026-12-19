@@ -1,0 +1,11 @@
+{
+  "task_id": "task_001_inventory",
+  "domain": "erp_inventory",
+  "difficulty": "medium",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "total_steps": 6,
+  "determinism": "3/3"
+}

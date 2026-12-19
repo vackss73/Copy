@@ -465,6 +465,7 @@ def run_benchmark(
     passed = False
     verifier_failures: list[str] = []
     resolved_models: list[str] = []
+    infra_error: str | None = None
 
     try:
         start_fresh_container(base_url)
@@ -524,6 +525,8 @@ def run_benchmark(
                         execute_action(page, chosen_action)
                     except (PlaywrightError, ValueError) as exc:
                         selector_error = str(exc)
+                    except Exception as exc:
+                        infra_error = str(exc)
 
                     trace_entry = {
                         "step": step,
@@ -535,9 +538,14 @@ def run_benchmark(
                         "notes": step_notes if step_notes is not None else latest_notes,
                         "action": chosen_action,
                         "selector_error": selector_error,
+                        "infra_error": infra_error,
                     }
                     trace_file.write(json.dumps(trace_entry) + "\n")
                     trace_file.flush()
+
+                    if infra_error:
+                        print(f"[step {step:02d}/{max_steps}] INFRA ERROR: {infra_error}", file=sys.stderr)
+                        break
 
                     if selector_error:
                         action_desc = json.dumps(chosen_action) if chosen_action else raw_response[:160]
@@ -569,6 +577,8 @@ def run_benchmark(
 
         passed, verifier_failures, verify_output = run_verifier_in_container()
         print("\n" + verify_output)
+        if infra_error:
+            passed = False
     finally:
         remove_container_if_exists()
 
@@ -578,6 +588,7 @@ def run_benchmark(
         "passed": passed,
         "steps_taken": steps_taken,
         "verifier_failures": verifier_failures,
+        "infra_error": infra_error,
         "trace_path": trace_rel,
     }
     REPORT_JSON_PATH.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

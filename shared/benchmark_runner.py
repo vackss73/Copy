@@ -29,11 +29,25 @@ ALLOWED_ACTIONS = {"click", "fill", "write_report", "done"}
 RETRYABLE_STATUS_CODES = {429, 502, 503, 504}
 MAX_HTTP_RETRIES = 5
 RETRY_BASE_SECONDS = 15.0
-FORBIDDEN_IMAGE_ENTRIES = {"verify.py", "prompt.md", "gold_solution"}
+FORBIDDEN_IMAGE_ENTRIES = {
+    "verify.py",
+    "prompt.md",
+    "gold_solution",
+    "eval_reports",
+    "failure_traces",
+    "run_eval.py",
+    "record_gold.py",
+    "metadata.json",
+    "discrepancy_report.csv",
+    "reconciliation_summary.csv",
+    ".git",
+}
 OUTPUT_FILES_EXCLUDED_FROM_PROMPT = {
     "discrepancy_report.csv",
+    "reconciliation_summary.csv",
     "metadata.json",
     "eval_report.json",
+    "eval_report_nemotron550b.json",
     "pack_validation_report.json",
     "verify.py",
     "prompt.md",
@@ -194,7 +208,14 @@ def collect_task_input_files(task_dir: Path, prompt_text: str) -> list[tuple[str
     return collected
 
 
-def build_system_prompt() -> str:
+def resolve_report_filename(prompt_text: str) -> str:
+    """Resolve the task's required output CSV filename from prompt.md."""
+    if "reconciliation_summary.csv" in prompt_text:
+        return "reconciliation_summary.csv"
+    return "discrepancy_report.csv"
+
+
+def build_system_prompt(report_filename: str = "discrepancy_report.csv") -> str:
     """Build strict blind action schema prompt with persistent scratchpad notes."""
     return (
         "You are an autonomous GUI agent operating a web browser via Playwright.\n"
@@ -212,8 +233,8 @@ def build_system_prompt() -> str:
         "Allowed actions:\n"
         '- click: click the single element matched by "selector".\n'
         '- fill: fill the single input matched by "selector" with "value".\n'
-        '- write_report: write discrepancy_report.csv using the exact CSV content in "csv_text".\n'
-        "- done: finish once all portal updates are saved and discrepancy_report.csv is written.\n"
+        f'- write_report: write {report_filename} using the exact CSV content in "csv_text".\n'
+        f"- done: finish once all portal updates are saved and {report_filename} is written.\n"
         'Note: Your latest "notes" field and compact action log are carried into every future step.\n\n'
         "Selector guidelines:\n"
         '- Provide a Playwright selector string directly (for example: a[href="/path"], '
@@ -437,19 +458,31 @@ def parse_and_validate_action(raw_text: str) -> tuple[str, str | None, dict[str,
     return thought, notes, normalized
 
 
-def write_report_to_container(csv_text: str, container_name: str, cwd: Path) -> None:
-    """Copy the model-generated discrepancy_report.csv into /app inside the running container."""
+def write_report_to_container(
+    csv_text: str,
+    container_name: str,
+    cwd: Path,
+    report_filename: str = "discrepancy_report.csv",
+) -> None:
+    """Copy the model-generated report CSV into /app inside the running container."""
     content = csv_text if csv_text.endswith("\n") else csv_text + "\n"
     with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".csv", delete=False) as tmp:
         tmp.write(content)
         tmp_path = Path(tmp.name)
     try:
-        run_cmd(["docker", "cp", str(tmp_path), f"{container_name}:/app/discrepancy_report.csv"], cwd=cwd)
+        run_cmd(["docker", "cp", str(tmp_path), f"{container_name}:/app/{report_filename}"], cwd=cwd)
     finally:
         tmp_path.unlink(missing_ok=True)
 
 
-def execute_action(page: Page, action: dict[str, object], *, container_name: str, cwd: Path) -> None:
+def execute_action(
+    page: Page,
+    action: dict[str, object],
+    *,
+    container_name: str,
+    cwd: Path,
+    report_filename: str = "discrepancy_report.csv",
+) -> None:
     """Execute one validated GUI or report action against Playwright / container."""
     kind = str(action["action"])
     if kind == "click":
@@ -466,7 +499,12 @@ def execute_action(page: Page, action: dict[str, object], *, container_name: str
         locator.wait_for(state="visible", timeout=5000)
         locator.fill(value, timeout=5000)
     elif kind == "write_report":
-        write_report_to_container(str(action["csv_text"]), container_name=container_name, cwd=cwd)
+        write_report_to_container(
+            str(action["csv_text"]),
+            container_name=container_name,
+            cwd=cwd,
+            report_filename=report_filename,
+        )
     elif kind == "done":
         return
 
@@ -528,8 +566,9 @@ def run_benchmark(
         raise FileNotFoundError(f"Missing verify.py in {task_dir}")
 
     prompt_text = prompt_path.read_text(encoding="utf-8")
+    report_filename = resolve_report_filename(prompt_text)
     input_files = collect_task_input_files(task_dir, prompt_text)
-    system_prompt = build_system_prompt()
+    system_prompt = build_system_prompt(report_filename)
 
     safe_model = sanitize_name(model)
     safe_task = sanitize_name(task_dir.name).lower()
@@ -559,6 +598,7 @@ def run_benchmark(
     passed = False
     verifier_failures: list[str] = []
     resolved_models: list[str] = []
+    infra_error: str | None = None
 
     try:
         base_url = start_fresh_container(
@@ -625,9 +665,12 @@ def run_benchmark(
                             chosen_action,
                             container_name=container_name,
                             cwd=task_dir,
+                            report_filename=report_filename,
                         )
                     except (PlaywrightError, ValueError) as exc:
                         selector_error = str(exc)
+                    except Exception as exc:
+                        infra_error = str(exc)
 
                     trace_entry = {
                         "step": step,
@@ -639,9 +682,14 @@ def run_benchmark(
                         "notes": step_notes if step_notes is not None else latest_notes,
                         "action": chosen_action,
                         "selector_error": selector_error,
+                        "infra_error": infra_error,
                     }
                     trace_file.write(json.dumps(trace_entry) + "\n")
                     trace_file.flush()
+
+                    if infra_error:
+                        print(f"[step {step:02d}/{max_steps}] INFRA ERROR: {infra_error}", file=sys.stderr)
+                        break
 
                     if selector_error:
                         action_desc = json.dumps(chosen_action) if chosen_action else raw_response[:160]
@@ -656,7 +704,7 @@ def run_benchmark(
                         elif kind == "fill":
                             summary = f"fill({chosen_action['selector']!r}, {chosen_action['value']!r})"
                         elif kind == "write_report":
-                            summary = "write_report(<discrepancy_report.csv>)"
+                            summary = f"write_report(<{report_filename}>)"
                         else:
                             summary = "done()"
                         history.append(f"Step {step}: {summary} -> OK")
@@ -677,6 +725,8 @@ def run_benchmark(
             cwd=task_dir,
         )
         print("\n" + verify_output)
+        if infra_error:
+            passed = False
     finally:
         remove_container_if_exists(container_name, task_dir)
 
@@ -687,6 +737,7 @@ def run_benchmark(
         "passed": passed,
         "steps_taken": steps_taken,
         "verifier_failures": verifier_failures,
+        "infra_error": infra_error,
         "trace_path": trace_rel,
     }
     report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

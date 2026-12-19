@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+import struct
 import sys
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -131,10 +132,32 @@ def check_zero_action_baseline(task_dir: Path, image_name: str) -> tuple[bool, l
         remove_container_if_exists(container_name, task_dir)
 
 
+def read_png_dimensions(png_path: Path) -> tuple[int, int]:
+    """Read (width, height) from a PNG file's IHDR header."""
+    header = png_path.read_bytes()[:24]
+    if len(header) < 24 or header[:8] != b"\x89PNG\r\n\x1a\n" or header[12:16] != b"IHDR":
+        raise RuntimeError(f"Invalid PNG image header in {png_path}")
+    return struct.unpack(">II", header[16:24])
+
+
 def check_gold_determinism(task_dir: Path, image_name: str) -> tuple[bool, list[str]]:
-    """Run the task's evaluation/gold script and verify PASS."""
+    """Run the task's evaluation/gold script and verify 3/3 PASS + 1280x720 frame dimensions."""
     run_eval_path = task_dir / "run_eval.py"
     record_gold_path = task_dir / "record_gold.py"
+
+    def verify_frames_viewport() -> list[str]:
+        frames_dir = task_dir / "gold_solution" / "frames"
+        if not frames_dir.is_dir():
+            return ["Missing gold_solution/frames directory."]
+        pngs = sorted(frames_dir.glob("*.png"))
+        if not pngs:
+            return ["No PNG frames found in gold_solution/frames."]
+        bad: list[str] = []
+        for png in pngs:
+            w, h = read_png_dimensions(png)
+            if (w, h) != (EXPECTED_VIEWPORT["width"], EXPECTED_VIEWPORT["height"]):
+                bad.append(f"{png.name}: {w}x{h} != {EXPECTED_VIEWPORT['width']}x{EXPECTED_VIEWPORT['height']}")
+        return bad
 
     if run_eval_path.is_file():
         proc = run_cmd([sys.executable, str(run_eval_path)], cwd=task_dir, check=False)
@@ -142,7 +165,18 @@ def check_gold_determinism(task_dir: Path, image_name: str) -> tuple[bool, list[
             detail = "\n".join(part for part in (proc.stdout.strip(), proc.stderr.strip()) if part)
             tail = "\n".join(detail.splitlines()[-15:]) if detail else f"exit code {proc.returncode}"
             return False, [f"run_eval.py failed (exit={proc.returncode}): {tail}"]
-        return True, ["run_eval.py passed (exit=0)."]
+        meta_path = task_dir / "metadata.json"
+        if meta_path.is_file():
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+            if meta.get("determinism") != f"{DETERMINISM_RUNS}/{DETERMINISM_RUNS}":
+                return False, [
+                    f"metadata.json determinism={meta.get('determinism')!r}; "
+                    f"expected {DETERMINISM_RUNS}/{DETERMINISM_RUNS}."
+                ]
+        bad_frames = verify_frames_viewport()
+        if bad_frames:
+            return False, bad_frames
+        return True, [f"run_eval.py passed (exit=0, {DETERMINISM_RUNS}/{DETERMINISM_RUNS}, 1280x720 frames verified)."]
 
     if record_gold_path.is_file():
         verify_path = task_dir / "verify.py"

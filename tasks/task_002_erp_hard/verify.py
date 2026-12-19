@@ -218,6 +218,7 @@ def check_a_reconciled_quantities(
         if sku not in db_rows:
             continue
         audit_name, audit_qty = audit_rows[sku]
+        expected_name, expected_cat, expected_loc = EXPECTED_METADATA[sku]
         expected_qty = compute_expected_target_qty(sku, audit_qty)
         db_row = db_rows[sku]
         if db_row["quantity"] != expected_qty:
@@ -225,15 +226,20 @@ def check_a_reconciled_quantities(
                 f"{sku}: expected reconciled quantity {expected_qty}, "
                 f"but inventory.db has {db_row['quantity']}."
             )
-        if db_row["name"] != audit_name:
+        if db_row["name"] != audit_name or db_row["name"] != expected_name:
             reasons.append(
-                f"{sku}: product name mismatch (expected {audit_name!r}, found {db_row['name']!r})."
+                f"{sku}: product name mismatch (expected {expected_name!r}, found {db_row['name']!r})."
+            )
+        if db_row["category"] != expected_cat or db_row["location"] != expected_loc:
+            reasons.append(
+                f"{sku}: metadata mismatch (expected ({expected_cat!r}, {expected_loc!r}), "
+                f"found ({db_row['category']!r}, {db_row['location']!r}))."
             )
     for sku in sorted(CHANGED_SKUS):
         if sku not in db_rows:
             continue
         row = db_rows[sku]
-        if row["edit_count"] < 1 or row["updated_at"] is None:
+        if int(row["edit_count"]) < 1 or not str(row["updated_at"] or "").strip():
             reasons.append(
                 f"Changed SKU {sku} lacks UI/SQLite update audit trail "
                 f"(edit_count={row['edit_count']}, updated_at={row['updated_at']!r})."

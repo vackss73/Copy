@@ -9,13 +9,15 @@ A self-contained, Dockerized Computer-Use RL benchmark pack evaluating autonomou
 ```text
 .
 ├── DATACARD.md                 # Sample Pack documentation, roadmap, and benchmark results
+├── RESULTS.md                  # Audited run metrics, failure taxonomy, stress-test & QA report
 ├── shared/
 │   └── benchmark_runner.py     # Generalized blind OpenRouter agent harness (dynamic ports, per-model JSON reports)
 ├── scripts/
 │   └── validate_pack.py        # Automated 4-gate Pack QA runner (--task / --all -> pack_validation_report.json)
 └── tasks/
-    ├── task_001_inventory/     # Foundational single-page inventory reconciliation (8 SKUs)
-    └── task_002_erp_hard/      # Hard multi-page ERP reconciliation with Ops Notices & modal confirmation (30 SKUs)
+    ├── task_001_inventory/         # Foundational single-page inventory reconciliation (8 SKUs)
+    ├── task_002_erp_hard/          # Hard multi-page ERP reconciliation with Ops Notices & modal confirmation (30 SKUs)
+    └── task_003_erp_frontier_hard/ # Frontier multi-module ERP reconciliation across 4 tabs & 50 SKUs
 ```
 
 ### Runtime & Harness Design
@@ -23,7 +25,7 @@ A self-contained, Dockerized Computer-Use RL benchmark pack evaluating autonomou
 - **Dynamic Host Port Binding**: `shared/benchmark_runner.py` binds containers with `-p 0:5000` and discovers the ephemeral host port at runtime via `docker port`, avoiding port conflicts across parallel runs.
 - **Viewport Lock (`1280x720`)**: v1-standard tasks lock Playwright to `1280x720`, verified via PNG `IHDR` headers and recorded in `metadata.json`.
 - **Per-Model Non-Overwriting Reports**: Benchmark runs write traces to `<task-dir>/failure_traces/<safe_model>_run_<id>.jsonl` and reports to `<task-dir>/eval_reports/<safe_model>.json`, logging both requested `model` and OpenRouter's `resolved_models`.
-- **Agent Fairness & Long-Horizon State**: The blind runner supplies `prompt.md`, task input CSVs (`physical_audit.csv`), the current ARIA snapshot (`dom_summary`), a persistent `notes` scratchpad, a full compact action log (`Step X of 30`), and an explicit top-of-prompt highlight whenever `#confirm-modal` is visible.
+- **Agent Fairness & Long-Horizon State**: The blind runner supplies `prompt.md`, task input CSVs (`physical_audit.csv`, `dock_receipt.csv`), the current ARIA snapshot (`dom_summary`), a persistent `notes` scratchpad, a full compact action log, and an explicit top-of-prompt highlight whenever `#confirm-modal` is visible.
 
 ---
 
@@ -43,8 +45,9 @@ Every task in the pack enforces five structural safeguards audited by `scripts/v
 
 | ID | Task | Status | Difficulty | Key Mechanics & Guardrails | Gold Steps |
 | :--- | :--- | :--- | :--- | :--- | :---: |
-| `task_001_inventory` | `task_001_inventory` | **Implemented** | Medium | 8 SKUs, 3 circularly swapped + inflated quantities, inline edit & save, `discrepancy_report.csv` | 6 |
+| `task_001_inventory` | `task_001_inventory` | **Implemented** | Medium | 8 SKUs, 3 circularly swapped + inflated quantities, inline edit & save, `discrepancy_report.csv`, `1280x720` lock | 6 |
 | `task_002_erp_hard` | `task_002_erp_hard` | **Implemented** | Hard | 30 SKUs, 3-page pagination, `Ops Notices` tab (`SKU-17` hold, `SKU-28` +5 offset), confirmation modal, `1280x720` lock | 19 |
+| `task_003_erp_frontier_hard` | `task_003_erp_frontier_hard` | **Implemented** | Frontier Hard | 50 SKUs, 4 tabs (`/`, `/pos`, `/batches`, `/notices`), superseding memos, case conversion (`*12`), lot recall, price variance disputes, `1280x720` lock | 33 |
 | `task_003_po_receiving` | Purchase Order Receiving | Planned | Medium | Match inbound ASN packing slips to open POs; partial delivery flags & overage blocks | — |
 | `task_004_three_way_match` | Invoice 3-Way Match | Planned | Hard | Cross-check PO, receiving receipt, and vendor invoice; quarantine price/qty variances | — |
 | `task_005_rma_restock` | RMA Returns & Quarantine | Planned | Medium | Triage customer returns into sellable vs. damaged quarantine bins based on QA notes | — |
@@ -66,6 +69,10 @@ Every task in the pack enforces five structural safeguards audited by `scripts/v
 | Task | Model | Modality | Outcome | Steps Taken | Gold Steps | Verifier Failures | Report / Trace |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
 | `task_002_erp_hard` | `nvidia/nemotron-3-ultra-550b-a55b:free` | Blind ARIA + `notes` + Modal Highlight (`1280x720`) | **PASS** | 22 | 19 | 0 | [eval_report_nemotron550b.json](tasks/task_002_erp_hard/eval_report_nemotron550b.json) |
+| `task_003_erp_frontier_hard` | `nvidia/nemotron-3-ultra-550b-a55b:free` | Blind ARIA + `notes` + Modal Highlight (`1280x720`) | **PASS** | 50 | 33 | 0 | [nvidia_nemotron-3-ultra-550b-a55b_free.json](tasks/task_003_erp_frontier_hard/eval_reports/nvidia_nemotron-3-ultra-550b-a55b_free.json) |
+| `task_002_erp_hard` | `google/gemma-4-31b-it:free` | Blind ARIA + `notes` (`1280x720`) | **FAIL (Infra)** | 0 logged | 19 | — | [google_gemma-4-31b-it_free_run_01.jsonl](tasks/task_002_erp_hard/failure_traces/google_gemma-4-31b-it_free_run_01.jsonl) |
+
+See [RESULTS.md](RESULTS.md) for the full audit, failure taxonomy, brute-force verifier stress-test summary, and 4-point QA lock results.
 
 ---
 

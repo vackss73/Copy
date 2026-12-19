@@ -163,15 +163,30 @@ def check_a_matches_audit(
         if sku not in db_rows:
             continue
         audit_name, audit_qty = audit_rows[sku]
+        expected_name, expected_cat, expected_loc = EXPECTED_METADATA[sku]
         db_row = db_rows[sku]
         if db_row["quantity"] != audit_qty:
             reasons.append(
                 f"{sku}: physical_audit.csv expects quantity {audit_qty}, "
                 f"but inventory.db has {db_row['quantity']}."
             )
-        if db_row["name"] != audit_name:
+        if db_row["name"] != audit_name or db_row["name"] != expected_name:
             reasons.append(
-                f"{sku}: product name mismatch (expected {audit_name!r}, found {db_row['name']!r})."
+                f"{sku}: product name mismatch (expected {expected_name!r}, found {db_row['name']!r})."
+            )
+        if db_row["category"] != expected_cat or db_row["location"] != expected_loc:
+            reasons.append(
+                f"{sku}: metadata mismatch (expected ({expected_cat!r}, {expected_loc!r}), "
+                f"found ({db_row['category']!r}, {db_row['location']!r}))."
+            )
+    for sku in sorted(CHANGED_SKUS):
+        if sku not in db_rows:
+            continue
+        db_row = db_rows[sku]
+        if int(db_row["edit_count"]) < 1 or not str(db_row["updated_at"] or "").strip():
+            reasons.append(
+                f"Changed SKU {sku} lacks UI/SQLite update audit trail "
+                f"(edit_count={db_row['edit_count']}, updated_at={db_row['updated_at']!r})."
             )
     return reasons
 

@@ -10,7 +10,7 @@ from pathlib import Path
 import sys
 import time
 
-from playwright.sync_api import Page, sync_playwright
+from playwright.sync_api import Locator, Page, sync_playwright
 
 BASE_DIR = Path(__file__).resolve().parent
 AUDIT_PATH = BASE_DIR / "physical_audit.csv"
@@ -19,6 +19,8 @@ GOLD_DIR = BASE_DIR / "gold_solution"
 FRAMES_DIR = GOLD_DIR / "frames"
 TRAJECTORY_PATH = GOLD_DIR / "trajectory.jsonl"
 DEFAULT_URL = "http://localhost:5000"
+DEFAULT_VIEWPORT = {"width": 1280, "height": 720}
+VIEWPORT = dict(DEFAULT_VIEWPORT)
 EXPECTED_DISCREPANCY_SKUS = {"SKU-A", "SKU-X", "SKU-Y"}
 
 
@@ -59,6 +61,22 @@ def read_dashboard_quantities(page: Page) -> dict[str, int]:
     return quantities
 
 
+def compute_center_coordinates(locator: Locator, selector: str) -> dict[str, int]:
+    """Scroll an element into view and return its viewport-relative pixel center."""
+    locator.wait_for(state="visible")
+    locator.scroll_into_view_if_needed()
+    box = locator.bounding_box()
+    if box is None:
+        raise RuntimeError(f"Element {selector!r} has no bounding box.")
+    cx = int(round(box["x"] + box["width"] / 2.0))
+    cy = int(round(box["y"] + box["height"] / 2.0))
+    if not (0 <= cx < VIEWPORT["width"] and 0 <= cy < VIEWPORT["height"]):
+        raise RuntimeError(
+            f"Element {selector!r} center ({cx}, {cy}) is outside viewport {VIEWPORT}."
+        )
+    return {"x": cx, "y": cy}
+
+
 def record_step(
     *,
     step: int,
@@ -68,11 +86,14 @@ def record_step(
     value: str | None,
     rationale: str,
     trajectory_entries: list[dict[str, object]],
-) -> None:
-    """Capture a pre-action screenshot and DOM summary, then append a trajectory entry."""
+) -> Locator:
+    """Capture a pre-action 1280x720 screenshot, center coordinates, and DOM summary."""
+    locator = page.locator(selector).first
+    coordinates = compute_center_coordinates(locator, selector)
+
     frame_rel_path = f"gold_solution/frames/step_{step:03d}.png"
     frame_abs_path = BASE_DIR / frame_rel_path
-    page.screenshot(path=str(frame_abs_path), full_page=True)
+    page.screenshot(path=str(frame_abs_path), full_page=False)
     dom_summary = page.locator("body").aria_snapshot()
 
     trajectory_entries.append(
@@ -83,12 +104,14 @@ def record_step(
             "action": {
                 "type": action_type,
                 "selector": selector,
+                "coordinates": coordinates,
                 "value": value,
             },
             "dom_summary": dom_summary,
             "rationale": rationale,
         }
     )
+    return locator
 
 
 def write_discrepancy_report(
@@ -103,8 +126,13 @@ def write_discrepancy_report(
             writer.writerow([sku, old_qty, new_qty, new_qty - old_qty])
 
 
-def solve_and_record(base_url: str = DEFAULT_URL) -> list[tuple[str, int, int]]:
+def solve_and_record(
+    base_url: str = DEFAULT_URL,
+    viewport: dict[str, int] | None = None,
+) -> list[tuple[str, int, int]]:
     """Connect to the ERP dashboard via Playwright, solve reconciliation, and record trajectory."""
+    global VIEWPORT
+    VIEWPORT = dict(viewport or DEFAULT_VIEWPORT)
     audit = load_physical_audit()
     prepare_output_dirs()
     trajectory_entries: list[dict[str, object]] = []
@@ -112,7 +140,7 @@ def solve_and_record(base_url: str = DEFAULT_URL) -> list[tuple[str, int, int]]:
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True)
-        context = browser.new_context(viewport={"width": 1280, "height": 900})
+        context = browser.new_context(viewport=VIEWPORT)
         page = context.new_page()
 
         try:
@@ -141,7 +169,7 @@ def solve_and_record(base_url: str = DEFAULT_URL) -> list[tuple[str, int, int]]:
             step = 1
             for sku, old_qty, new_qty in discrepancies:
                 input_selector = f"#qty-{sku}"
-                record_step(
+                input_loc = record_step(
                     step=step,
                     page=page,
                     action_type="fill",
@@ -153,11 +181,11 @@ def solve_and_record(base_url: str = DEFAULT_URL) -> list[tuple[str, int, int]]:
                     ),
                     trajectory_entries=trajectory_entries,
                 )
-                page.locator(input_selector).fill(str(new_qty))
+                input_loc.fill(str(new_qty))
                 step += 1
 
                 save_btn_selector = f'button[name="save_sku"][value="{sku}"]'
-                record_step(
+                save_loc = record_step(
                     step=step,
                     page=page,
                     action_type="click",
@@ -167,7 +195,7 @@ def solve_and_record(base_url: str = DEFAULT_URL) -> list[tuple[str, int, int]]:
                     trajectory_entries=trajectory_entries,
                 )
                 with page.expect_navigation(wait_until="load"):
-                    page.locator(save_btn_selector).click()
+                    save_loc.click()
                 page.locator("tbody tr[data-sku]").first.wait_for(state="visible")
                 step += 1
 
@@ -197,13 +225,28 @@ def parse_args() -> argparse.Namespace:
         default=os.environ.get("ERP_URL", DEFAULT_URL),
         help="Base URL of the running ERP Inventory Dashboard.",
     )
+    parser.add_argument(
+        "--viewport-width",
+        type=int,
+        default=DEFAULT_VIEWPORT["width"],
+        help="Playwright browser viewport width (default: 1280).",
+    )
+    parser.add_argument(
+        "--viewport-height",
+        type=int,
+        default=DEFAULT_VIEWPORT["height"],
+        help="Playwright browser viewport height (default: 720).",
+    )
     return parser.parse_args()
 
 
 def main() -> int:
     """Run gold trajectory recording and print summary."""
     args = parse_args()
-    discrepancies = solve_and_record(base_url=args.url)
+    discrepancies = solve_and_record(
+        base_url=args.url,
+        viewport={"width": args.viewport_width, "height": args.viewport_height},
+    )
     print(
         f"Recorded gold trajectory ({len(discrepancies) * 2} UI steps) to {TRAJECTORY_PATH} "
         f"and wrote {REPORT_PATH.name}."

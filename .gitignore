@@ -1,0 +1,27 @@
+# Python bytecode & tool caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Build & virtual environment caches
+build/
+dist/
+*.egg-info/
+.eggs/
+.venv/
+venv/
+env/
+
+# Heavy raw logs, temporary screenshots, videos, and runtime SQLite DBs
+*.log
+*.mp4
+*.webm
+*.avi
+*.mov
+tasks/*/inventory.db
+tasks/*/failure_traces/*_frames/
