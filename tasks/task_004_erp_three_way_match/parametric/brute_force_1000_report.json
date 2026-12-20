@@ -8,7 +8,7 @@
   "checks_per_seed": 37,
   "total_checks_run": 37000,
   "exploits_found": [],
-  "runtime_seconds": 25.29,
+  "runtime_seconds": 53.55,
   "scoring_formula": "composite_score = score_seed_complexity + (cross_view_hops*4 + max_override_depth*5) + ((1 - min(min_var_gap, 1))*20 + (1 - min(second_var_gap, 1))*10) + (10 if quarantine_3hop_final == 'QUARANTINE_ALL' else 0) + (6 if case_conversion_has_damage else 0) + (4 if fx_on_invoice else 0) + (2 if dup_source_role != 'clean_ok' else 0) + (3 * in_trap_zone_count) + (20 if stale_fx_flips_status else 0) + (5 if stale_var_flips_status else 0) + (10 if near_escalation_threshold else 0) + (5 if rollback_nonzero_variance else 0); tie-break: (-composite_score, min_var_gap_pct, second_var_gap_pct, min_escalation_gap_usd, -optimal_gui_steps, seed_id)",
   "per_check_stats": {
     "zero_action": {
@@ -58,7 +58,7 @@
       "passed": 0,
       "failed": 1000,
       "unexpected_count": 0,
-      "sample_failure_reason": "INV-2026-08: expected price_variance_pct=0.91 (<=2 decimals), got '-0.89'."
+      "sample_failure_reason": "INV-2026-08: expected price_variance_pct=0.91 (exact Decimal, <=2 decimals), got '-0.89'."
     },
     "stale_case_mult_only": {
       "expected_pass": false,
@@ -100,7 +100,7 @@
       "passed": 0,
       "failed": 1000,
       "unexpected_count": 0,
-      "sample_failure_reason": "INV-2026-03: expected price_variance_pct=8.20 (<=2 decimals), got '0.00'."
+      "sample_failure_reason": "INV-2026-03: expected price_variance_pct=8.20 (exact Decimal, <=2 decimals), got '0.00'."
     },
     "ignore_lot_recall": {
       "expected_pass": false,
@@ -128,28 +128,28 @@
       "passed": 0,
       "failed": 1000,
       "unexpected_count": 0,
-      "sample_failure_reason": "INV-2026-02: expected approval_status 'Escalated', found 'Approved'."
+      "sample_failure_reason": "[FLAG_REQUIRED: must flag as Escalated, not guess Approved] INV-2026-02: expected approval_status 'Escalated', found 'Approved'."
     },
     "wrong_payable_billed_qty": {
       "expected_pass": false,
       "passed": 0,
       "failed": 1000,
       "unexpected_count": 0,
-      "sample_failure_reason": "INV-2026-01: expected net_payable_amount=600.00 (<=2 decimals), got '700.00'."
+      "sample_failure_reason": "INV-2026-01: expected net_payable_amount=600.00 (exact integer cents, <=2 decimals), got '700.00'."
     },
     "wrong_payable_including_damaged": {
       "expected_pass": false,
       "passed": 0,
       "failed": 1000,
       "unexpected_count": 0,
-      "sample_failure_reason": "INV-2026-05: expected net_payable_amount=653.38 (<=2 decimals), got '779.03'."
+      "sample_failure_reason": "INV-2026-05: expected net_payable_amount=653.38 (exact integer cents, <=2 decimals), got '779.03'."
     },
     "wrong_payable_recalled_nonzero": {
       "expected_pass": false,
       "passed": 0,
       "failed": 1000,
       "unexpected_count": 0,
-      "sample_failure_reason": "INV-2026-08: expected net_payable_amount=0.00 (<=2 decimals), got '1165.50'."
+      "sample_failure_reason": "INV-2026-08: expected net_payable_amount=0.00 (exact integer cents, <=2 decimals), got '1165.50'."
     },
     "wrong_reason_precedence": {
       "expected_pass": false,
@@ -226,7 +226,7 @@
       "passed": 0,
       "failed": 1000,
       "unexpected_count": 0,
-      "sample_failure_reason": "INV-2026-01: expected price_variance_pct=0.00 (<=2 decimals), got '-0.00'."
+      "sample_failure_reason": "INV-2026-01: expected price_variance_pct=0.00 (exact Decimal, <=2 decimals), got '-0.00'."
     },
     "dispute_flag_uppercase": {
       "expected_pass": false,

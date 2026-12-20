@@ -6,6 +6,7 @@ import argparse
 import csv
 from datetime import datetime
 from decimal import Decimal, ROUND_HALF_UP
+import hashlib
 import json
 from pathlib import Path
 import random
@@ -1260,15 +1261,18 @@ def write_vendor_invoices_csv(csv_rows: list[dict[str, Any]], csv_path: Path) ->
             )
 
 
-def _patch_verify_frozen_constants(verify_path: Path, expected_state: dict[str, Any]) -> None:
-    """Replace the FROZEN_EXPECTED_STATE JSON block inside verify.py using strict markers."""
+def _patch_verify_frozen_constants(
+    verify_path: Path,
+    expected_state: dict[str, Any],
+    source_sha256: dict[str, str] | None = None,
+) -> None:
+    """Replace FROZEN_EXPECTED_STATE (and optional FROZEN_SOURCE_SHA256) blocks inside verify.py."""
     start_marker = "# BEGIN_FROZEN_EXPECTED_STATE"
     end_marker = "# END_FROZEN_EXPECTED_STATE"
     content = verify_path.read_text(encoding="utf-8")
     if start_marker not in content or end_marker not in content:
         raise RuntimeError(f"Missing frozen state markers in {verify_path}")
     serialized = json.dumps(expected_state, indent=2, sort_keys=True)
-    # Keep Python literals valid inside JSON.loads triple-quoted raw string.
     replacement = f'{start_marker}\nFROZEN_EXPECTED_STATE = json.loads(r"""\n{serialized}\n""")\n{end_marker}'
     pattern = re.compile(
         re.escape(start_marker) + r".*?" + re.escape(end_marker),
@@ -1277,6 +1281,21 @@ def _patch_verify_frozen_constants(verify_path: Path, expected_state: dict[str, 
     updated, count = pattern.subn(lambda _: replacement, content, count=1)
     if count != 1:
         raise RuntimeError("Failed to patch FROZEN_EXPECTED_STATE block in verify.py")
+
+    if source_sha256 is not None:
+        sha_start = "# BEGIN_FROZEN_SOURCE_SHA256"
+        sha_end = "# END_FROZEN_SOURCE_SHA256"
+        if sha_start in updated and sha_end in updated:
+            sha_json = json.dumps(source_sha256, indent=4, sort_keys=True)
+            sha_repl = f"{sha_start}\nFROZEN_SOURCE_SHA256: dict[str, str] = {sha_json}\n{sha_end}"
+            sha_pat = re.compile(
+                re.escape(sha_start) + r".*?" + re.escape(sha_end),
+                flags=re.DOTALL,
+            )
+            updated, sha_count = sha_pat.subn(lambda _: sha_repl, updated, count=1)
+            if sha_count != 1:
+                raise RuntimeError("Failed to patch FROZEN_SOURCE_SHA256 block in verify.py")
+
     verify_path.write_text(updated, encoding="utf-8")
 
 
@@ -1291,25 +1310,115 @@ def freeze_seed(seed_id: int, task_dir: Path = TASK_DIR, *, patch_verify: bool =
     csv_path = task_dir / "vendor_invoices.csv"
     write_vendor_invoices_csv(seed_data["vendor_invoices_csv"], csv_path)
 
+    source_sha256 = {
+        "seed_data.json": hashlib.sha256(seed_json_path.read_bytes()).hexdigest(),
+        "vendor_invoices.csv": hashlib.sha256(csv_path.read_bytes()).hexdigest(),
+    }
+
     verify_path = task_dir / "verify.py"
     if patch_verify and verify_path.is_file():
-        _patch_verify_frozen_constants(verify_path, expected_state)
+        _patch_verify_frozen_constants(verify_path, expected_state, source_sha256=source_sha256)
 
     return expected_state
 
 
+SPLIT_RNG_SEED = 20261220
+CANONICAL_SEED_ID = 378
+DEFAULT_SPLITS_PATH = Path(__file__).resolve().parent / "seed_splits.json"
+
+
+def generate_seed_splits(
+    *,
+    total_seeds: int = 1000,
+    train_size: int = 800,
+    val_size: int = 100,
+    holdout_size: int = 100,
+    rng_seed: int = SPLIT_RNG_SEED,
+    canonical_seed_id: int = CANONICAL_SEED_ID,
+) -> dict[str, Any]:
+    """Deterministically partition 0..total_seeds-1 into disjoint train/val/holdout splits.
+
+    The canonical development seed (378) is pinned into ``train`` so it never leaks into
+    ``val`` or ``holdout``.
+    """
+    if train_size + val_size + holdout_size != total_seeds:
+        raise ValueError("Split sizes must sum to total_seeds.")
+    if not (0 <= canonical_seed_id < total_seeds):
+        raise ValueError(f"canonical_seed_id={canonical_seed_id} out of range 0..{total_seeds - 1}.")
+
+    remaining = [s for s in range(total_seeds) if s != canonical_seed_id]
+    rng = random.Random(rng_seed)
+    rng.shuffle(remaining)
+
+    train = sorted([canonical_seed_id] + remaining[: train_size - 1])
+    val = sorted(remaining[train_size - 1 : train_size - 1 + val_size])
+    holdout = sorted(remaining[train_size - 1 + val_size :])
+
+    def list_sha(items: list[int]) -> str:
+        return hashlib.sha256(",".join(str(x) for x in items).encode("utf-8")).hexdigest()
+
+    return {
+        "schema_version": "1.0",
+        "rng_seed": rng_seed,
+        "total_seeds": total_seeds,
+        "canonical_seed_id": canonical_seed_id,
+        "canonical_seed_split": "train",
+        "counts": {
+            "train": len(train),
+            "val": len(val),
+            "holdout": len(holdout),
+        },
+        "sha256": {
+            "train": list_sha(train),
+            "val": list_sha(val),
+            "holdout": list_sha(holdout),
+        },
+        "splits": {
+            "train": train,
+            "val": val,
+            "holdout": holdout,
+        },
+    }
+
+
+def write_seed_splits(out_path: Path = DEFAULT_SPLITS_PATH) -> dict[str, Any]:
+    """Generate and persist deterministic train/val/holdout seed splits JSON."""
+    payload = generate_seed_splits()
+    out_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    return payload
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Generate and freeze a parametric ERP seed.")
-    parser.add_argument("--seed-id", type=int, required=True, help="Seed ID in 0..999.")
+    parser = argparse.ArgumentParser(description="Generate and freeze a parametric ERP seed or write seed splits.")
+    parser.add_argument("--seed-id", type=int, default=None, help="Seed ID in 0..999.")
     parser.add_argument("--task-dir", default=str(TASK_DIR), help="Target task directory.")
     parser.add_argument("--no-patch-verify", action="store_true", help="Skip patching verify.py.")
+    parser.add_argument(
+        "--write-splits",
+        action="store_true",
+        help="Write deterministic train/val/holdout (800/100/100) seed_splits.json.",
+    )
+    parser.add_argument(
+        "--splits-out",
+        default=str(DEFAULT_SPLITS_PATH),
+        help=f"Output path for --write-splits (default: {DEFAULT_SPLITS_PATH}).",
+    )
     args = parser.parse_args()
 
-    target = Path(args.task_dir).resolve()
-    seed_data = generate_seed_data(args.seed_id)
-    score = score_seed_complexity(seed_data)
-    freeze_seed(args.seed_id, target, patch_verify=not args.no_patch_verify)
-    print(f"Froze seed_id={args.seed_id} into {target}: {json.dumps(score)}")
+    if not args.write_splits and args.seed_id is None:
+        parser.error("Provide --seed-id or --write-splits.")
+
+    if args.write_splits:
+        splits_path = Path(args.splits_out).resolve()
+        payload = write_seed_splits(splits_path)
+        print(f"Wrote {splits_path}: counts={payload['counts']} canonical_split={payload['canonical_seed_split']}")
+
+    if args.seed_id is not None:
+        target = Path(args.task_dir).resolve()
+        seed_data = generate_seed_data(args.seed_id)
+        score = score_seed_complexity(seed_data)
+        freeze_seed(args.seed_id, target, patch_verify=not args.no_patch_verify)
+        print(f"Froze seed_id={args.seed_id} into {target}: {json.dumps(score)}")
     return 0
 
 

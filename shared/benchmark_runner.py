@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -21,7 +23,11 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 DEFAULT_MODEL = "openrouter/free"
 DEFAULT_DELAY = 1.0
-MAX_STEPS_DEFAULT = 30
+MAX_STEPS_FLOOR = 30
+MAX_STEPS_GOLD_MULTIPLIER = 1.8
+DEFAULT_TEMPERATURE = 0.0
+DEFAULT_TOP_P = 1.0
+DEFAULT_MAX_TOKENS = 4096
 CONTAINER_PORT = 5000
 VIEWPORT = {"width": 1280, "height": 720}
 
@@ -320,12 +326,82 @@ def extract_visible_modal_notice(page: Page) -> str:
     return ""
 
 
+def resolve_gold_steps(task_dir: Path) -> int:
+    """Read gold_steps from metadata.json (total_steps) or gold_solution/trajectory.jsonl line count."""
+    meta_path = task_dir / "metadata.json"
+    if meta_path.is_file():
+        try:
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+            if isinstance(meta, dict) and isinstance(meta.get("total_steps"), int) and meta["total_steps"] > 0:
+                return int(meta["total_steps"])
+        except (OSError, json.JSONDecodeError):
+            pass
+    traj_path = task_dir / "gold_solution" / "trajectory.jsonl"
+    if traj_path.is_file():
+        lines = [line for line in traj_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+        if lines:
+            return len(lines)
+    return 0
+
+
+def resolve_default_max_steps(gold_steps: int) -> int:
+    """Compute fair default step budget: max(30, ceil(gold_steps * 1.8))."""
+    if gold_steps <= 0:
+        return MAX_STEPS_FLOOR
+    return max(MAX_STEPS_FLOOR, math.ceil(gold_steps * MAX_STEPS_GOLD_MULTIPLIER))
+
+
+def resolve_seed_id(task_dir: Path, seed_dir: Path | None) -> int | None:
+    """Extract integer seed_id from seed_dir/seed_data.json, task_dir/seed_data.json, or metadata.json."""
+    candidates: list[Path] = []
+    if seed_dir is not None:
+        candidates.append(seed_dir / "seed_data.json")
+    candidates.append(task_dir / "seed_data.json")
+    candidates.append(task_dir / "metadata.json")
+    for path in candidates:
+        if not path.is_file():
+            continue
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if isinstance(data, dict) and isinstance(data.get("seed_id"), int):
+            return int(data["seed_id"])
+    return None
+
+
+def get_docker_image_digest(image_name: str, cwd: Path) -> str | None:
+    """Return RepoDigest if available, else local image ID for provenance tracking."""
+    proc = run_cmd(
+        ["docker", "image", "inspect", "-f", "{{json .RepoDigests}}|{{.Id}}", image_name],
+        cwd=cwd,
+        check=False,
+    )
+    if proc.returncode != 0:
+        return None
+    line = proc.stdout.strip()
+    if "|" not in line:
+        return line or None
+    digests_raw, image_id = line.split("|", 1)
+    try:
+        digests = json.loads(digests_raw)
+        if isinstance(digests, list) and digests and isinstance(digests[0], str):
+            return digests[0]
+    except json.JSONDecodeError:
+        pass
+    return image_id.strip() or None
+
+
 def call_openrouter(
     *,
     api_key: str,
     model: str,
     system_prompt: str,
     user_message: str,
+    temperature: float = DEFAULT_TEMPERATURE,
+    top_p: float = DEFAULT_TOP_P,
+    max_tokens: int = DEFAULT_MAX_TOKENS,
+    seed: int | None = None,
 ) -> tuple[str, str | None]:
     """Call OpenRouter chat completions with backoff on HTTP 429 and transient 502/503."""
     headers = {
@@ -334,12 +410,16 @@ def call_openrouter(
     }
     base_payload: dict[str, object] = {
         "model": model,
-        "temperature": 0.0,
+        "temperature": temperature,
+        "top_p": top_p,
+        "max_tokens": max_tokens,
         "messages": [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_message},
         ],
     }
+    if seed is not None:
+        base_payload["seed"] = seed
 
     use_json_mode = True
     for attempt in range(MAX_HTTP_RETRIES + 1):
@@ -590,14 +670,18 @@ def run_benchmark(
     task_dir: Path,
     model: str = DEFAULT_MODEL,
     delay: float = DEFAULT_DELAY,
-    max_steps: int = MAX_STEPS_DEFAULT,
+    max_steps: int | None = None,
     run_id: str = "01",
     container_port: int = CONTAINER_PORT,
     image_name: str | None = None,
     no_build: bool = False,
     seed_dir: Path | None = None,
+    temperature: float = DEFAULT_TEMPERATURE,
+    top_p: float = DEFAULT_TOP_P,
+    max_tokens: int = DEFAULT_MAX_TOKENS,
+    seed: int | None = None,
 ) -> dict[str, object]:
-    """Run the blind OpenRouter GUI benchmark against task_dir and write per-model report JSON."""
+    """Run the blind OpenRouter GUI benchmark against task_dir and write per-trial report JSON."""
     api_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
     if not api_key:
         raise RuntimeError(
@@ -622,13 +706,30 @@ def run_benchmark(
         if candidate_state.is_file():
             expected_state_path = candidate_state
 
-    prompt_text = prompt_path.read_text(encoding="utf-8")
+    prompt_bytes = prompt_path.read_bytes()
+    prompt_text = prompt_bytes.decode("utf-8")
+    prompt_sha256 = hashlib.sha256(prompt_bytes).hexdigest()
+    gold_steps = resolve_gold_steps(task_dir)
+    effective_max_steps = (
+        int(max_steps) if max_steps is not None else resolve_default_max_steps(gold_steps)
+    )
+    budget_valid = (gold_steps <= 0) or (effective_max_steps >= gold_steps)
+    invalid_reason = None if budget_valid else "max_steps_below_gold_steps"
+    seed_id = resolve_seed_id(task_dir, resolved_seed_dir)
+    decoding_config: dict[str, object] = {
+        "temperature": temperature,
+        "top_p": top_p,
+        "max_tokens": max_tokens,
+        "seed": seed,
+    }
+
     report_filename = resolve_report_filename(prompt_text)
     input_files = collect_task_input_files(task_dir, prompt_text, seed_dir=resolved_seed_dir)
     input_filenames = [name for name, _ in input_files]
     system_prompt = build_system_prompt(report_filename)
 
     safe_model = sanitize_name(model)
+    safe_run_id = sanitize_name(run_id)
     safe_task = sanitize_name(task_dir.name).lower()
     artifact_stem = (
         f"{safe_model}_{sanitize_name(resolved_seed_dir.name)}"
@@ -639,13 +740,13 @@ def run_benchmark(
     container_name = f"bench-{safe_task}-{os.getpid()}"
 
     trace_dir = task_dir / "failure_traces"
-    trace_rel = f"failure_traces/{artifact_stem}_run_{run_id}.jsonl"
+    trace_rel = f"failure_traces/{artifact_stem}_run_{safe_run_id}.jsonl"
     trace_path = task_dir / trace_rel
-    frames_rel_dir = f"failure_traces/{artifact_stem}_run_{run_id}_frames"
+    frames_rel_dir = f"failure_traces/{artifact_stem}_run_{safe_run_id}_frames"
     frames_dir = task_dir / frames_rel_dir
 
     reports_dir = task_dir / "eval_reports"
-    report_path = reports_dir / f"{artifact_stem}.json"
+    report_path = reports_dir / f"{artifact_stem}__{safe_run_id}.json"
 
     trace_dir.mkdir(parents=True, exist_ok=True)
     frames_dir.mkdir(parents=True, exist_ok=True)
@@ -659,6 +760,8 @@ def run_benchmark(
         audit_image_anti_leak(task_dir, resolved_image_name)
     else:
         build_and_audit_image(task_dir, resolved_image_name)
+
+    docker_image_digest = get_docker_image_digest(resolved_image_name, task_dir)
 
     steps_taken = 0
     passed = False
@@ -679,6 +782,23 @@ def run_benchmark(
         latest_notes = ""
 
         with sync_playwright() as playwright, trace_path.open("w", encoding="utf-8") as trace_file:
+            header_record = {
+                "record_type": "provenance",
+                "task": task_dir.name,
+                "run_id": safe_run_id,
+                "requested_model": model,
+                "decoding_config": decoding_config,
+                "max_steps": effective_max_steps,
+                "gold_steps": gold_steps,
+                "budget_valid": budget_valid,
+                "invalid_reason": invalid_reason,
+                "prompt_sha256": prompt_sha256,
+                "docker_image_digest": docker_image_digest,
+                "seed_id": seed_id,
+            }
+            trace_file.write(json.dumps(header_record) + "\n")
+            trace_file.flush()
+
             browser = playwright.chromium.launch(headless=True)
             context = browser.new_context(viewport=VIEWPORT)
             page = context.new_page()
@@ -688,7 +808,7 @@ def run_benchmark(
                 page.goto(base_url, wait_until="load")
                 page.locator("body").wait_for(state="visible")
 
-                for step in range(1, max_steps + 1):
+                for step in range(1, effective_max_steps + 1):
                     steps_taken = step
                     frame_rel = f"{frames_rel_dir}/step_{step:03d}.png"
                     frame_abs = task_dir / frame_rel
@@ -701,7 +821,7 @@ def run_benchmark(
                         prompt_text=prompt_text,
                         input_files=input_files,
                         step=step,
-                        max_steps=max_steps,
+                        max_steps=effective_max_steps,
                         current_url=current_url,
                         dom_summary=dom_summary,
                         history=history,
@@ -722,6 +842,10 @@ def run_benchmark(
                             model=model,
                             system_prompt=system_prompt,
                             user_message=user_message,
+                            temperature=temperature,
+                            top_p=top_p,
+                            max_tokens=max_tokens,
+                            seed=seed,
                         )
                         if resolved_model and resolved_model not in resolved_models:
                             resolved_models.append(resolved_model)
@@ -744,6 +868,7 @@ def run_benchmark(
                         "step": step,
                         "timestamp_ms": int(time.time() * 1000),
                         "url": current_url,
+                        "requested_model": model,
                         "resolved_model": resolved_model,
                         "screenshot_path": frame_rel,
                         "thought": thought,
@@ -756,14 +881,14 @@ def run_benchmark(
                     trace_file.flush()
 
                     if infra_error:
-                        print(f"[step {step:02d}/{max_steps}] INFRA ERROR: {infra_error}", file=sys.stderr)
+                        print(f"[step {step:02d}/{effective_max_steps}] INFRA ERROR: {infra_error}", file=sys.stderr)
                         break
 
                     if selector_error:
                         action_desc = json.dumps(chosen_action) if chosen_action else raw_response[:160]
                         compact_error = selector_error.splitlines()[0][:220]
                         history.append(f"Step {step}: {action_desc} -> ERROR: {compact_error}")
-                        print(f"[step {step:02d}/{max_steps}] ERROR: {selector_error}")
+                        print(f"[step {step:02d}/{effective_max_steps}] ERROR: {selector_error}")
                     else:
                         assert chosen_action is not None
                         kind = chosen_action["action"]
@@ -776,12 +901,12 @@ def run_benchmark(
                         else:
                             summary = "done()"
                         history.append(f"Step {step}: {summary} -> OK")
-                        print(f"[step {step:02d}/{max_steps}] {summary}")
+                        print(f"[step {step:02d}/{effective_max_steps}] {summary}")
 
                         if kind == "done":
                             break
 
-                    if step < max_steps and delay > 0:
+                    if step < effective_max_steps and delay > 0:
                         time.sleep(delay)
             finally:
                 context.close()
@@ -799,15 +924,28 @@ def run_benchmark(
     finally:
         remove_container_if_exists(container_name, task_dir)
 
-    report = {
+    policy_drift_detected = len(resolved_models) > 1
+    report: dict[str, object] = {
         "task": task_dir.name,
+        "run_id": safe_run_id,
         "model": model,
+        "requested_model": model,
         "resolved_models": resolved_models,
+        "policy_drift_detected": policy_drift_detected,
+        "decoding_config": decoding_config,
+        "max_steps": effective_max_steps,
+        "gold_steps": gold_steps,
+        "budget_valid": budget_valid,
+        "invalid_reason": invalid_reason,
+        "prompt_sha256": prompt_sha256,
+        "docker_image_digest": docker_image_digest,
+        "seed_id": seed_id,
         "passed": passed,
         "steps_taken": steps_taken,
         "verifier_failures": verifier_failures,
         "infra_error": infra_error,
         "trace_path": trace_rel,
+        "report_path": str(report_path.relative_to(task_dir)),
     }
     if resolved_seed_dir is not None:
         report["seed_dir"] = str(resolved_seed_dir)
@@ -839,8 +977,32 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--max-steps",
         type=int,
-        default=MAX_STEPS_DEFAULT,
-        help=f"Maximum agent steps before stopping (default: {MAX_STEPS_DEFAULT}).",
+        default=None,
+        help="Maximum agent steps (default: max(30, ceil(gold_steps * 1.8))).",
+    )
+    parser.add_argument(
+        "--temperature",
+        type=float,
+        default=DEFAULT_TEMPERATURE,
+        help=f"Sampling temperature (default: {DEFAULT_TEMPERATURE}).",
+    )
+    parser.add_argument(
+        "--top-p",
+        type=float,
+        default=DEFAULT_TOP_P,
+        help=f"Nucleus sampling top_p (default: {DEFAULT_TOP_P}).",
+    )
+    parser.add_argument(
+        "--max-tokens",
+        type=int,
+        default=DEFAULT_MAX_TOKENS,
+        help=f"Max completion tokens per step (default: {DEFAULT_MAX_TOKENS}).",
+    )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=None,
+        help="Optional sampling seed forwarded to OpenRouter and recorded in provenance.",
     )
     parser.add_argument(
         "--run-id",
@@ -883,21 +1045,20 @@ def main() -> int:
             image_name=args.image_name,
             no_build=args.no_build,
             seed_dir=seed_dir,
+            temperature=args.temperature,
+            top_p=args.top_p,
+            max_tokens=args.max_tokens,
+            seed=args.seed,
         )
     except Exception as exc:
         print(f"Benchmark error: {exc}", file=sys.stderr)
         return 1
 
-    safe_model = sanitize_name(args.model)
-    artifact_stem = (
-        f"{safe_model}_{sanitize_name(seed_dir.resolve().name)}"
-        if seed_dir is not None
-        else safe_model
-    )
-    out_file = task_dir / "eval_reports" / f"{artifact_stem}.json"
+    out_file = task_dir / str(report["report_path"])
     print(
         f"\nSaved {out_file}: task={report['task']} model={report['model']} "
-        f"passed={report['passed']} steps_taken={report['steps_taken']}"
+        f"passed={report['passed']} steps_taken={report['steps_taken']}/{report['max_steps']} "
+        f"budget_valid={report['budget_valid']} policy_drift={report['policy_drift_detected']}"
     )
     return 0 if report["passed"] else 1
 

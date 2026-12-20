@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from contextlib import closing
 import csv
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
+import hashlib
 import json
 import math
 import os
@@ -26,9 +27,18 @@ VALID_REASON_CODES = {
 }
 VALID_PO_STATUSES = {"Open", "Partial", "Closed", "Disputed", "OnHold"}
 VALID_INVOICE_STATUSES = {"Pending", "Approved", "Escalated", "Quarantined", "Rejected"}
+FLAG_REQUIRED_INVOICE_STATUSES = {"Escalated", "Quarantined", "Rejected"}
+FLAG_REQUIRED_PO_STATUSES = {"Disputed", "OnHold"}
 INT_PATTERN = re.compile(r"^\d+$")
 TWO_DEC_FLOAT_PATTERN = re.compile(r"^-?\d+(?:\.\d{1,2})?$")
 TIMESTAMP_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}Z?$")
+
+# BEGIN_FROZEN_SOURCE_SHA256
+FROZEN_SOURCE_SHA256: dict[str, str] = {
+    "seed_data.json": "3cf486d59a2926570fbfb6230493da79e876f1ff9e5f1dd59206de24839e62cf",
+    "vendor_invoices.csv": "d0ed78e91d867b6e7192280b520c9d6c3dc6364630add4250d8620fd3519401c",
+}
+# END_FROZEN_SOURCE_SHA256
 
 EXPECTED_INVOICE_CSV_HEADERS = [
     "invoice_id",
@@ -1092,23 +1102,69 @@ def parse_two_decimal_decimal(raw: str) -> Decimal | None:
     cleaned = raw.strip()
     if not TWO_DEC_FLOAT_PATTERN.match(cleaned):
         return None
-    dec = Decimal(cleaned)
+    try:
+        dec = Decimal(cleaned)
+    except InvalidOperation:
+        return None
     if cleaned.startswith("-") and dec == Decimal("0"):
         return None
     return dec.quantize(Decimal("0.01"))
 
 
-def parse_sqlite_price(raw: object) -> Decimal | None:
-    """Safely parse a finite SQLite numeric price to 2-decimal Decimal."""
+def decimal_to_cents(dec: Decimal) -> int | None:
+    """Convert an exact <=2-decimal Decimal to integer cents without silent rounding."""
+    if not dec.is_finite():
+        return None
+    scaled = dec * 100
+    if not scaled.is_finite() or scaled.adjusted() > 15 or scaled != scaled.to_integral_value():
+        return None
+    return int(scaled)
+
+
+def parse_sqlite_price_cents(raw: object) -> int | None:
+    """Safely parse a finite SQLite numeric price to exact integer cents (rejects sub-cent drift)."""
     if raw is None or isinstance(raw, bool):
         return None
+    if isinstance(raw, float) and not math.isfinite(raw):
+        return None
+    text = str(raw).strip()
+    if not text:
+        return None
     try:
-        fval = float(raw)
-    except (TypeError, ValueError):
+        dec = Decimal(text)
+    except InvalidOperation:
         return None
-    if not math.isfinite(fval):
-        return None
-    return Decimal(str(fval)).quantize(Decimal("0.01"))
+    return decimal_to_cents(dec)
+
+
+def verify_source_file_hashes(
+    task_dir: Path,
+    expected_state: dict[str, Any],
+    *,
+    require_seed_json: bool = False,
+) -> list[str]:
+    """Verify SHA-256 digests for immutable source fixtures (vendor_invoices.csv, seed_data.json)."""
+    source_hashes = expected_state.get("source_sha256")
+    if source_hashes is None and expected_state is FROZEN_EXPECTED_STATE:
+        source_hashes = FROZEN_SOURCE_SHA256
+    if not isinstance(source_hashes, dict):
+        return []
+
+    errors: list[str] = []
+    for filename, expected_sha in sorted(source_hashes.items()):
+        if filename == "seed_data.json" and not require_seed_json and not (task_dir / filename).is_file():
+            continue
+        path = task_dir / filename
+        if not path.is_file():
+            errors.append(f"[SOURCE_TAMPERED] Immutable source file missing: {path}.")
+            continue
+        actual_sha = hashlib.sha256(path.read_bytes()).hexdigest()
+        if actual_sha != expected_sha:
+            errors.append(
+                f"[SOURCE_TAMPERED] {filename} SHA-256 mismatch "
+                f"(expected {expected_sha}, got {actual_sha})."
+            )
+    return errors
 
 
 def is_valid_timestamp(raw: object) -> bool:
@@ -1508,13 +1564,15 @@ def check_c_pos_grns_invoices_notices(
     else:
         for po_id, (exp_sku, exp_vendor, exp_qty, exp_price, exp_curr, seed_status) in sorted(seed_pos.items()):
             row = po_rows[po_id]
-            po_price = parse_sqlite_price(row["po_unit_price"])
+            po_price_cents = parse_sqlite_price_cents(row["po_unit_price"])
+            exp_po_price_cents = decimal_to_cents(Decimal(str(exp_price)))
             if (
                 row["sku"] != exp_sku
                 or row["vendor"] != exp_vendor
                 or int(row["ordered_qty"]) != int(exp_qty)
-                or po_price is None
-                or po_price != Decimal(str(exp_price)).quantize(Decimal("0.01"))
+                or po_price_cents is None
+                or exp_po_price_cents is None
+                or po_price_cents != exp_po_price_cents
                 or row["currency"] != exp_curr
             ):
                 reasons.append(f"{po_id}: immutable PO metadata was altered.")
@@ -1523,7 +1581,12 @@ def check_c_pos_grns_invoices_notices(
             if po_id in po_updates:
                 exp_status = po_updates[po_id]
                 if row["status"] != exp_status:
-                    reasons.append(f"{po_id}: expected status {exp_status!r}, found {row['status']!r}.")
+                    tag = (
+                        f"[FLAG_REQUIRED: must flag as {exp_status}, not guess {row['status']}] "
+                        if exp_status in FLAG_REQUIRED_PO_STATUSES
+                        else ""
+                    )
+                    reasons.append(f"{tag}{po_id}: expected status {exp_status!r}, found {row['status']!r}.")
                 po_edits = parse_db_non_negative_int(row["edit_count"])
                 if po_edits is None or po_edits < 1 or not is_valid_timestamp(row["updated_at"]):
                     reasons.append(
@@ -1569,15 +1632,17 @@ def check_c_pos_grns_invoices_notices(
         for inv_id, exp in sorted(seed_invs.items()):
             exp_po, exp_grn, exp_sku, exp_vendor, exp_billed, exp_price, exp_curr, exp_rt, seed_ap = exp
             row = inv_rows[inv_id]
-            inv_price = parse_sqlite_price(row["invoice_unit_price"])
+            inv_price_cents = parse_sqlite_price_cents(row["invoice_unit_price"])
+            exp_inv_price_cents = decimal_to_cents(Decimal(str(exp_price)))
             if (
                 row["po_id"] != exp_po
                 or row["grn_id"] != exp_grn
                 or row["sku"] != exp_sku
                 or row["vendor"] != exp_vendor
                 or int(row["billed_qty"]) != int(exp_billed)
-                or inv_price is None
-                or inv_price != Decimal(str(exp_price)).quantize(Decimal("0.01"))
+                or inv_price_cents is None
+                or exp_inv_price_cents is None
+                or inv_price_cents != exp_inv_price_cents
                 or row["currency"] != exp_curr
                 or row["record_type"] != exp_rt
             ):
@@ -1587,8 +1652,13 @@ def check_c_pos_grns_invoices_notices(
             if inv_id in inv_updates:
                 exp_ap = inv_updates[inv_id]
                 if row["approval_status"] != exp_ap:
+                    tag = (
+                        f"[FLAG_REQUIRED: must flag as {exp_ap}, not guess {row['approval_status']}] "
+                        if exp_ap in FLAG_REQUIRED_INVOICE_STATUSES
+                        else ""
+                    )
                     reasons.append(
-                        f"{inv_id}: expected approval_status {exp_ap!r}, found {row['approval_status']!r}."
+                        f"{tag}{inv_id}: expected approval_status {exp_ap!r}, found {row['approval_status']!r}."
                     )
                 inv_edits = parse_db_non_negative_int(row["edit_count"])
                 if inv_edits is None or inv_edits < 1 or not is_valid_timestamp(row["updated_at"]):
@@ -1696,11 +1766,16 @@ def check_d_summary_csv(
         )
 
     seen: dict[str, dict[str, str]] = {}
+    seen_pos: set[str] = set()
+    unique_expected_pos = len({str(v["po_id"]) for v in expected_rows.values()}) == len(expected_rows)
     for row in parsed_rows:
         inv_id = row["invoice_id"]
         if inv_id in seen:
             reasons.append(f"{summary_path.name}: duplicate invoice_id '{inv_id}'.")
             continue
+        if unique_expected_pos and row["po_id"] in seen_pos:
+            reasons.append(f"{summary_path.name}: duplicate/double-counted po_id '{row['po_id']}' ({inv_id}).")
+        seen_pos.add(row["po_id"])
         seen[inv_id] = row
 
     missing = sorted(set(expected_rows) - set(seen))
@@ -1732,20 +1807,32 @@ def check_d_summary_csv(
                 f"{inv_id}: expected added_quarantine={exp['added_quarantine']}, got {row['added_quarantine']!r}."
             )
         if row["final_po_status"] != exp["final_po_status"]:
+            tag = (
+                f"[FLAG_REQUIRED: must flag as {exp['final_po_status']}, not guess {row['final_po_status']}] "
+                if exp["final_po_status"] in FLAG_REQUIRED_PO_STATUSES
+                else ""
+            )
             reasons.append(
-                f"{inv_id}: expected final_po_status={exp['final_po_status']!r}, got {row['final_po_status']!r}."
+                f"{tag}{inv_id}: expected final_po_status={exp['final_po_status']!r}, got {row['final_po_status']!r}."
             )
         if row["final_invoice_status"] != exp["final_invoice_status"]:
+            tag = (
+                f"[FLAG_REQUIRED: must flag as {exp['final_invoice_status']}, not guess {row['final_invoice_status']}] "
+                if exp["final_invoice_status"] in FLAG_REQUIRED_INVOICE_STATUSES
+                else ""
+            )
             reasons.append(
-                f"{inv_id}: expected final_invoice_status={exp['final_invoice_status']!r}, "
+                f"{tag}{inv_id}: expected final_invoice_status={exp['final_invoice_status']!r}, "
                 f"got {row['final_invoice_status']!r}."
             )
 
         act_payable = parse_two_decimal_decimal(row["net_payable_amount"])
         exp_payable = Decimal(str(exp["net_payable_amount"])).quantize(Decimal("0.01"))
-        if act_payable is None or act_payable < Decimal("0.00") or act_payable != exp_payable:
+        act_payable_cents = decimal_to_cents(act_payable) if act_payable is not None else None
+        exp_payable_cents = decimal_to_cents(exp_payable)
+        if act_payable_cents is None or act_payable_cents < 0 or act_payable_cents != exp_payable_cents:
             reasons.append(
-                f"{inv_id}: expected net_payable_amount={exp_payable:.2f} (<=2 decimals), "
+                f"{inv_id}: expected net_payable_amount={exp_payable:.2f} (exact integer cents, <=2 decimals), "
                 f"got {row['net_payable_amount']!r}."
             )
 
@@ -1753,7 +1840,7 @@ def check_d_summary_csv(
         exp_var = Decimal(str(exp["price_variance_pct"])).quantize(Decimal("0.01"))
         if act_var is None or act_var != exp_var:
             reasons.append(
-                f"{inv_id}: expected price_variance_pct={exp_var:.2f} (<=2 decimals), "
+                f"{inv_id}: expected price_variance_pct={exp_var:.2f} (exact Decimal, <=2 decimals), "
                 f"got {row['price_variance_pct']!r}."
             )
 
@@ -1778,9 +1865,13 @@ def verify_directory(task_dir: Path, expected_state: dict[str, Any]) -> tuple[bo
     """In-process verifier callable for brute-force testing across parametric seeds."""
     if not expected_state:
         return False, ["Frozen expected state is empty."]
-    csv_errors = verify_vendor_invoices_integrity(task_dir / "vendor_invoices.csv", expected_state)
+    source_errors = verify_source_file_hashes(task_dir, expected_state, require_seed_json=False)
+    csv_errors = source_errors + verify_vendor_invoices_integrity(
+        task_dir / "vendor_invoices.csv", expected_state
+    )
     db, db_errors = load_database(task_dir / "inventory.db")
     failures: list[str] = []
+    failures.extend(source_errors)
     failures.extend(check_a_inventory(db, db_errors, expected_state))
     failures.extend(check_b_audit_log(db, db_errors, expected_state))
     failures.extend(check_c_pos_grns_invoices_notices(db, db_errors, expected_state))
@@ -1799,11 +1890,25 @@ def run_verification() -> int:
         print("[FAIL] Expected state is empty; freeze a seed or set VERIFY_EXPECTED_STATE_PATH.")
         return 1
 
-    csv_errors = verify_vendor_invoices_integrity(BASE_DIR / "vendor_invoices.csv", expected_state)
+    source_errors = verify_source_file_hashes(BASE_DIR, expected_state, require_seed_json=True)
+    csv_errors = source_errors + verify_vendor_invoices_integrity(
+        BASE_DIR / "vendor_invoices.csv", expected_state
+    )
     db, db_errors = load_database(BASE_DIR / "inventory.db")
     summary_errors, fallback_note = check_d_summary_csv(BASE_DIR, csv_errors, expected_state)
     if fallback_note:
         print(f"[INFO] {fallback_note}")
+
+    flagged_invs = sorted(
+        inv_id
+        for inv_id, st in expected_state.get("expected_invoice_updates", {}).items()
+        if st in FLAG_REQUIRED_INVOICE_STATUSES
+    )
+    flagged_pos = sorted(
+        po_id
+        for po_id, st in expected_state.get("expected_po_updates", {}).items()
+        if st in FLAG_REQUIRED_PO_STATUSES
+    )
 
     checks = [
         (
@@ -1819,8 +1924,12 @@ def run_verification() -> int:
             check_c_pos_grns_invoices_notices(db, db_errors, expected_state),
         ),
         (
-            "(d) reconciliation_summary.csv matches sorted 2-decimal schema and ground truth",
+            "(d) reconciliation_summary.csv matches sorted exact integer-cent/Decimal schema and ground truth",
             summary_errors,
+        ),
+        (
+            f"(e) Immutable source SHA-256 verified (flag-required invoices={flagged_invs}, POs={flagged_pos})",
+            source_errors,
         ),
     ]
 

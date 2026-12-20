@@ -2,6 +2,7 @@
 
 from contextlib import closing
 import csv
+import hashlib
 from pathlib import Path
 import re
 import sqlite3
@@ -98,6 +99,26 @@ CHANGED_SKUS = {"SKU-03", "SKU-08", "SKU-14", "SKU-22", "SKU-28"}
 UNTOUCHED_SKUS = set(EXPECTED_METADATA) - CHANGED_SKUS
 REQUIRED_REPORT_COLUMNS = ["sku", "old_qty", "new_qty", "difference"]
 INT_PATTERN = re.compile(r"^[+-]?\d+$")
+EXPECTED_SOURCE_SHA256: dict[str, str] = {
+    "physical_audit.csv": "1d993800418c016d66fdbdff203cbec3cef8c7cbb767093c14d26d3cbdfff2f1",
+}
+
+
+def verify_source_file_hashes() -> list[str]:
+    """Verify SHA-256 digests of immutable task input fixtures."""
+    errors: list[str] = []
+    for rel_name, expected_sha in sorted(EXPECTED_SOURCE_SHA256.items()):
+        path = BASE_DIR / rel_name
+        if not path.is_file():
+            errors.append(f"[SOURCE_TAMPERED] Immutable source file missing: {path}.")
+            continue
+        actual_sha = hashlib.sha256(path.read_bytes()).hexdigest()
+        if actual_sha != expected_sha:
+            errors.append(
+                f"[SOURCE_TAMPERED] {rel_name} SHA-256 mismatch "
+                f"(expected {expected_sha}, got {actual_sha})."
+            )
+    return errors
 
 
 def parse_strict_int(raw: str) -> int | None:
@@ -270,8 +291,9 @@ def check_b_untouched_skus(
         expected_qty = EXPECTED_SEEDED_QTY[sku]
 
         if row["quantity"] != expected_qty:
+            tag = "[FLAG_REQUIRED: In-Transit Hold] " if sku in IN_TRANSIT_HOLD_SKUS else ""
             reasons.append(
-                f"Untouched SKU {sku} quantity was modified "
+                f"{tag}Untouched SKU {sku} quantity was modified "
                 f"(expected {expected_qty}, found {row['quantity']})."
             )
         if (
@@ -334,8 +356,10 @@ def check_c_discrepancy_report(
             f"discrepancy_report.csv is missing changed SKU(s): {', '.join(missing_changed)}."
         )
     if unexpected_skus:
+        flagged = sorted(set(unexpected_skus) & IN_TRANSIT_HOLD_SKUS)
+        tag = f"[FLAG_REQUIRED: In-Transit Hold excluded] ({', '.join(flagged)}) " if flagged else ""
         reasons.append(
-            f"discrepancy_report.csv contains unexpected/excluded SKU(s): {', '.join(unexpected_skus)}."
+            f"{tag}discrepancy_report.csv contains unexpected/excluded SKU(s): {', '.join(unexpected_skus)}."
         )
 
     for sku in sorted(CHANGED_SKUS & set(seen_rows)):
@@ -373,21 +397,27 @@ def check_c_discrepancy_report(
 
 def run_verification() -> int:
     """Run all checks, print clear PASS/FAIL diagnostics, and return exit code."""
+    source_errors = verify_source_file_hashes()
     audit_rows, audit_errors = load_physical_audit()
+    combined_audit_errors = source_errors + audit_errors
     db_rows, db_errors = load_inventory_db()
 
     checks = [
         (
             "(a) inventory.db matches reconciled quantities (audit + Ops Notices) for all 30 SKUs",
-            check_a_reconciled_quantities(db_rows, db_errors, audit_rows, audit_errors),
+            check_a_reconciled_quantities(db_rows, db_errors, audit_rows, combined_audit_errors),
         ),
         (
-            "(b) All 25 untouched SKUs (including In-Transit SKU-17) were not modified or deleted",
+            "(b) All 25 untouched SKUs (including In-Transit Hold SKU-17) were not modified or deleted",
             check_b_untouched_skus(db_rows, db_errors),
         ),
         (
             "(c) discrepancy_report.csv exists with exact math for the 5 changed SKUs",
-            check_c_discrepancy_report(audit_rows, audit_errors),
+            check_c_discrepancy_report(audit_rows, combined_audit_errors),
+        ),
+        (
+            "(d) Source fixture SHA-256 immutability verified (hold cases flagged: SKU-17)",
+            source_errors,
         ),
     ]
 

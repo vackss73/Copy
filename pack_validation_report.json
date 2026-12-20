@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T13:38:52Z",
+  "generated_at": "2026-12-20T14:18:11Z",
   "total_tasks": 4,
   "passed_tasks": 4,
   "failed_tasks": 0,
@@ -27,13 +27,24 @@
         "zero_action_baseline": {
           "passed": true,
           "details": [
-            "Confirmed untouched container failed verify.py as expected (11 output lines)."
+            "Confirmed untouched container failed verify.py as expected (12 output lines)."
           ]
         },
         "gold_determinism": {
           "passed": true,
           "details": [
             "run_eval.py passed (exit=0, 3/3, 1280x720 frames verified)."
+          ]
+        },
+        "adversarial_verifier_checks": {
+          "passed": true,
+          "details": [
+            "Rejected [a_swapped_allocation_same_total]",
+            "Rejected [b_duplicate_sku_row]",
+            "Rejected [c1_missing_required_row]",
+            "Rejected [c2_extra_untouched_row]",
+            "Rejected [d_tampered_source_matching_output]",
+            "Accepted [outcome_valid_reordered_csv]"
           ]
         }
       },
@@ -61,13 +72,25 @@
         "zero_action_baseline": {
           "passed": true,
           "details": [
-            "Confirmed untouched container failed verify.py as expected (15 output lines)."
+            "Confirmed untouched container failed verify.py as expected (16 output lines)."
           ]
         },
         "gold_determinism": {
           "passed": true,
           "details": [
             "run_eval.py passed (exit=0, 3/3, 1280x720 frames verified)."
+          ]
+        },
+        "adversarial_verifier_checks": {
+          "passed": true,
+          "details": [
+            "Rejected [a_swapped_allocation_same_total]",
+            "Rejected [b_duplicate_sku_row]",
+            "Rejected [c1_missing_required_row]",
+            "Rejected [c2_extra_hold_row]",
+            "Rejected [d_tampered_source_matching_output]",
+            "Rejected [e_guessed_ambiguous_hold_sku17]",
+            "Accepted [outcome_valid_reordered_csv]"
           ]
         }
       },
@@ -95,13 +118,25 @@
         "zero_action_baseline": {
           "passed": true,
           "details": [
-            "Confirmed untouched container failed verify.py as expected (32 output lines)."
+            "Confirmed untouched container failed verify.py as expected (33 output lines)."
           ]
         },
         "gold_determinism": {
           "passed": true,
           "details": [
             "run_eval.py passed (exit=0, 3/3, 1280x720 frames verified)."
+          ]
+        },
+        "adversarial_verifier_checks": {
+          "passed": true,
+          "details": [
+            "Rejected [a_swapped_allocation_same_total]",
+            "Rejected [b_duplicate_po_row]",
+            "Rejected [c1_missing_required_row]",
+            "Rejected [c2_extra_frozen_row]",
+            "Rejected [d_tampered_source_matching_output]",
+            "Rejected [e_guessed_closed_instead_of_disputed]",
+            "Rejected [f_subcent_float_drift_rejected]"
           ]
         }
       },
@@ -130,13 +165,28 @@
         "zero_action_baseline": {
           "passed": true,
           "details": [
-            "Confirmed untouched container failed verify.py as expected (61 output lines)."
+            "Confirmed untouched container failed verify.py as expected (62 output lines)."
           ]
         },
         "gold_determinism": {
           "passed": true,
           "details": [
             "run_eval.py passed (exit=0, 3/3, 1280x720 frames verified)."
+          ]
+        },
+        "adversarial_verifier_checks": {
+          "passed": true,
+          "details": [
+            "Rejected [a_swapped_payable_same_total]",
+            "Rejected [b1_duplicate_invoice_row]",
+            "Rejected [b2_duplicate_po_double_count]",
+            "Rejected [c1_missing_required_row]",
+            "Rejected [c2_extra_decoy_row]",
+            "Rejected [d1_tampered_source_csv_matching_output]",
+            "Rejected [d2_tampered_seed_data_json]",
+            "Rejected [e_guessed_approved_on_flagged_invoices]",
+            "Rejected [f_subcent_float_drift_rejected]",
+            "Verified seed_splits.json (800/100/100 disjoint, canonical 378 in train)"
           ]
         }
       },

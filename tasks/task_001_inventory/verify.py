@@ -2,6 +2,7 @@
 
 from contextlib import closing
 import csv
+import hashlib
 from pathlib import Path
 import re
 import sqlite3
@@ -49,6 +50,26 @@ CHANGED_SKUS = {"SKU-A", "SKU-X", "SKU-Y"}
 UNTOUCHED_SKUS = {"SKU-B", "SKU-C", "SKU-D", "SKU-E", "SKU-F"}
 REQUIRED_REPORT_COLUMNS = ["sku", "old_qty", "new_qty", "difference"]
 INT_PATTERN = re.compile(r"^[+-]?\d+$")
+EXPECTED_SOURCE_SHA256: dict[str, str] = {
+    "physical_audit.csv": "e9af13458e8d77046d2ae857586849e9392ad264fd308ed6673ee1527d24d63b",
+}
+
+
+def verify_source_file_hashes() -> list[str]:
+    """Verify SHA-256 digests of immutable task input fixtures."""
+    errors: list[str] = []
+    for rel_name, expected_sha in sorted(EXPECTED_SOURCE_SHA256.items()):
+        path = BASE_DIR / rel_name
+        if not path.is_file():
+            errors.append(f"[SOURCE_TAMPERED] Immutable source file missing: {path}.")
+            continue
+        actual_sha = hashlib.sha256(path.read_bytes()).hexdigest()
+        if actual_sha != expected_sha:
+            errors.append(
+                f"[SOURCE_TAMPERED] {rel_name} SHA-256 mismatch "
+                f"(expected {expected_sha}, got {actual_sha})."
+            )
+    return errors
 
 
 def parse_strict_int(raw: str) -> int | None:
@@ -313,13 +334,15 @@ def check_c_discrepancy_report(
 
 def run_verification() -> int:
     """Run all checks, print clear PASS/FAIL diagnostics, and return exit code."""
+    source_errors = verify_source_file_hashes()
     audit_rows, audit_errors = load_physical_audit()
+    combined_audit_errors = source_errors + audit_errors
     db_rows, db_errors = load_inventory_db()
 
     checks = [
         (
             "(a) inventory.db matches physical_audit.csv for all 8 SKUs",
-            check_a_matches_audit(db_rows, db_errors, audit_rows, audit_errors),
+            check_a_matches_audit(db_rows, db_errors, audit_rows, combined_audit_errors),
         ),
         (
             "(b) Untouched SKUs were not modified or deleted",
@@ -327,7 +350,11 @@ def run_verification() -> int:
         ),
         (
             "(c) discrepancy_report.csv exists with exact math for the 3 changed SKUs",
-            check_c_discrepancy_report(audit_rows, audit_errors),
+            check_c_discrepancy_report(audit_rows, combined_audit_errors),
+        ),
+        (
+            "(d) Source fixture SHA-256 immutability verified (no ambiguous/flag-required cases in task_001)",
+            source_errors,
         ),
     ]
 
