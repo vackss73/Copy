@@ -1,0 +1,11 @@
+{
+  "task": "task_003_erp_frontier_hard",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "resolved_models": [
+    "nvidia/nemotron-3-ultra-550b-a55b:free"
+  ],
+  "passed": true,
+  "steps_taken": 50,
+  "verifier_failures": [],
+  "trace_path": "failure_traces/nvidia_nemotron-3-ultra-550b-a55b_free_run_01.jsonl"
+}

@@ -1,0 +1,127 @@
+{
+  "task_id": "task_004_erp_three_way_match",
+  "domain": "erp_three_way_match",
+  "difficulty": "frontier_hard",
+  "seed_id": 378,
+  "evaluated_at": "2026-12-20T13:38:52Z",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "total_steps": 56,
+  "determinism": "3/3",
+  "image_app_files": [
+    "app.py",
+    "inventory.db",
+    "seed.py",
+    "seed_data.json",
+    "vendor_invoices.csv"
+  ],
+  "anti_leak_audit": {
+    "passed": true,
+    "expected_files": [
+      "app.py",
+      "inventory.db",
+      "seed.py",
+      "seed_data.json",
+      "vendor_invoices.csv"
+    ],
+    "forbidden_entries_excluded": [
+      ".git",
+      "discrepancy_report.csv",
+      "eval_report.json",
+      "eval_reports",
+      "expected_state.json",
+      "failure_traces",
+      "gold_solution",
+      "metadata.json",
+      "parametric",
+      "prompt.md",
+      "reconciliation_summary.csv",
+      "record_gold.py",
+      "run_eval.py",
+      "verify.py"
+    ]
+  },
+  "gate_1_zero_action_baseline": {
+    "passed": true,
+    "exit_code": 1,
+    "output": "[FAIL] (a) Inventory reconciled accurately & all untouched/frozen/rollback/lookalike SKUs preserved\n       - SKU-012: expected available_qty=76, found 48.\n       - Changed SKU SKU-012 lacks valid UI/SQLite audit trail (edit_count=0, updated_at=None).\n       - SKU-014: expected quarantine_qty=32, found 0.\n       - Changed SKU SKU-014 lacks valid UI/SQLite audit trail (edit_count=0, updated_at=None).\n       - SKU-015: expected available_qty=93, found 62.\n       - Changed SKU SKU-015 lacks valid UI/SQLite audit trail (edit_count=0, updated_at=None).\n       - SKU-023: expected available_qty=55, found 19.\n       - SKU-023: expected quarantine_qty=12, found 0.\n       - Changed SKU SKU-023 lacks valid UI/SQLite audit trail (edit_count=0, updated_at=None).\n       - SKU-031: expected available_qty=80, found 60.\n       - SKU-031: expected quarantine_qty=8, found 2.\n       - Changed SKU SKU-031 lacks valid UI/SQLite audit trail (edit_count=0, updated_at=None).\n       - SKU-038: expected available_qty=151, found 119.\n       - Changed SKU SKU-038 lacks valid UI/SQLite audit trail (edit_count=0, updated_at=None).\n       - SKU-041: expected quarantine_qty=25, found 0.\n       - Changed SKU SKU-041 lacks valid UI/SQLite audit trail (edit_count=0, updated_at=None).\n[FAIL] (b) audit_log records exact contiguous transitions and reason_codes with zero untouched edits\n       - Missing audit_log entry for changed SKU SKU-012.\n       - Missing audit_log entry for changed SKU SKU-014.\n       - Missing audit_log entry for changed SKU SKU-015.\n       - Missing audit_log entry for changed SKU SKU-023.\n       - Missing audit_log entry for changed SKU SKU-031.\n       - Missing audit_log entry for changed SKU SKU-038.\n       - Missing audit_log entry for changed SKU SKU-041.\n[FAIL] (c) POs & Invoices updated cleanly; GRNs, Notices, and meta immutable\n       - PO-2026-01: expected status 'Closed', found 'Open'.\n       - PO-2026-01: updated PO lacks valid audit trail (edit_count=0, updated_at=None).\n       - PO-2026-02: expected status 'Closed', found 'Open'.\n       - PO-2026-02: updated PO lacks valid audit trail (edit_count=0, updated_at=None).\n       - PO-2026-03: expected status 'Disputed', found 'Open'.\n       - PO-2026-03: updated PO lacks valid audit trail (edit_count=0, updated_at=None).\n       - PO-2026-04: expected status 'Partial', found 'Open'.\n       - PO-2026-04: updated PO lacks valid audit trail (edit_count=0, updated_at=None).\n       - PO-2026-06: expected status 'OnHold', found 'Open'.\n       - PO-2026-06: updated PO lacks valid audit trail (edit_count=0, updated_at=None).\n       - PO-2026-07: expected status 'Closed', found 'Open'.\n       - PO-2026-07: updated PO lacks valid audit trail (edit_count=0, updated_at=None).\n       - PO-2026-08: expected status 'Disputed', found 'Open'.\n       - PO-2026-08: updated PO lacks valid audit trail (edit_count=0, updated_at=None).\n       - PO-2026-09: expected status 'Closed', found 'Open'.\n       - PO-2026-09: updated PO lacks valid audit trail (edit_count=0, updated_at=None).\n       - INV-2026-01: expected approval_status 'Quarantined', found 'Pending'.\n       - INV-2026-01: updated invoice lacks valid audit trail (edit_count=0, updated_at=None).\n       - INV-2026-02: expected approval_status 'Rejected', found 'Pending'.\n       - INV-2026-02: updated invoice lacks valid audit trail (edit_count=0, updated_at=None).\n       - INV-2026-03: expected approval_status 'Quarantined', found 'Pending'.\n       - INV-2026-03: updated invoice lacks valid audit trail (edit_count=0, updated_at=None).\n       - INV-2026-05: expected approval_status 'Escalated', found 'Pending'.\n       - INV-2026-05: updated invoice lacks valid audit trail (edit_count=0, updated_at=None).\n       - INV-2026-07: expected approval_status 'Escalated', found 'Pending'.\n       - INV-2026-07: updated invoice lacks valid audit trail (edit_count=0, updated_at=None).\n       - INV-2026-08: expected approval_status 'Approved', found 'Pending'.\n       - INV-2026-08: updated invoice lacks valid audit trail (edit_count=0, updated_at=None).\n       - INV-2026-09: expected approval_status 'Approved', found 'Pending'.\n       - INV-2026-09: updated invoice lacks valid audit trail (edit_count=0, updated_at=None).\n       - INV-2026-10: expected approval_status 'Escalated', found 'Pending'.\n       - INV-2026-10: updated invoice lacks valid audit trail (edit_count=0, updated_at=None).\n[FAIL] (d) reconciliation_summary.csv matches sorted 2-decimal schema and ground truth\n       - reconciliation_summary.csv not found at /app/reconciliation_summary.csv.\nFAIL: Verification failed (56 issue(s) found)."
+  },
+  "gate_2_gold_determinism": {
+    "passed": true,
+    "passed_runs": 3,
+    "required_runs": 3,
+    "steps_per_run": [
+      56,
+      56,
+      56
+    ]
+  },
+  "cleanup_passed": true,
+  "overall_passed": true,
+  "error": null,
+  "brute_force_1000": {
+    "report_path": "parametric/brute_force_1000_report.json",
+    "execution_mode": "pure_in_memory_zero_disk_sweep",
+    "total_seeds": 1000,
+    "valid_seeds": 1000,
+    "rejected_seeds": 0,
+    "checks_per_seed": 37,
+    "total_checks_run": 37000,
+    "exploits_found_count": 0,
+    "runtime_seconds": 25.29,
+    "canonical_seed_rank": 1,
+    "canonical_seed_composite_score": 308.2,
+    "canonical_seed_complexity_score": 201,
+    "canonical_seed_optimal_gui_steps": 56
+  },
+  "live_model_eval": {
+    "status": "incomplete_latency_blocked",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "completed_runs": 0,
+    "target_runs": 3,
+    "completed_pass_rate": null,
+    "wall_clock_cap_minutes": 25,
+    "reason": "Stopped at mandatory 25-minute wall-clock cap due to free-tier OpenRouter inference latency (48.7 s/step on seed_378 run 01 and 63.5 s/step on seed_8 run 01, matching task_003's 44.5 min / 50 steps = 54.5 s/step). Zero HTTP 429s, zero infra errors, and zero selector errors occurred; both partial rollouts entered genuine notes-overwrite ping-pong loops during cross-module inspection.",
+    "reference_task_003_baseline": {
+      "steps": 50,
+      "elapsed_seconds_step_1_to_last": 2670.0,
+      "elapsed_minutes": 44.5,
+      "avg_seconds_per_interval": 54.49,
+      "selector_errors": 9,
+      "infra_errors": 0
+    },
+    "partial_runs": [
+      {
+        "seed_id": 378,
+        "run_id": "01",
+        "trace_path": "failure_traces/nvidia_nemotron-3-ultra-550b-a55b_free_seed_378_run_01.jsonl",
+        "steps_logged": 12,
+        "elapsed_seconds_step_1_to_last": 535.7,
+        "avg_seconds_per_interval": 48.7,
+        "http_429_count": 0,
+        "infra_errors": 0,
+        "selector_errors": 0,
+        "done_called": false,
+        "verifier_executed": false,
+        "observed_behavior": "Genuine notes-overwrite ping-pong loop cycling between /grns, /invoices, and /notices while re-reading already-collected data."
+      },
+      {
+        "seed_id": 8,
+        "run_id": "01",
+        "trace_path": "failure_traces/nvidia_nemotron-3-ultra-550b-a55b_free_seed_8_run_01.jsonl",
+        "steps_logged": 7,
+        "elapsed_seconds_step_1_to_last": 381.1,
+        "avg_seconds_per_interval": 63.52,
+        "http_429_count": 0,
+        "infra_errors": 0,
+        "selector_errors": 0,
+        "done_called": false,
+        "verifier_executed": false,
+        "observed_behavior": "Genuine notes-overwrite ping-pong loop cycling between /pos, /grns, /notices, and /invoices while overwriting previously recorded notes."
+      }
+    ],
+    "resume_command": "for r in 01 02 03; do python3 shared/benchmark_runner.py --task-dir tasks/task_004_erp_three_way_match --model nvidia/nemotron-3-ultra-550b-a55b:free --image-name task-004 --no-build --delay 1.0 --max-steps 80 --run-id \"$r\"; done"
+  }
+}

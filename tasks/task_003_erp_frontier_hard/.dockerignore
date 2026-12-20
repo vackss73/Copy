@@ -1,0 +1,12 @@
+verify.py
+prompt.md
+gold_solution/
+eval_reports/
+failure_traces/
+run_eval.py
+record_gold.py
+metadata.json
+inventory.db
+__pycache__/
+*.pyc
+reconciliation_summary.csv

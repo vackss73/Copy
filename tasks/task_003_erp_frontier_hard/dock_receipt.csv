@@ -1,0 +1,7 @@
+po_id,sku,vendor,lot_id,delivered_qty,damaged_qty,invoice_unit_price
+PO-2026-01,SKU-003,Pacific Freight Supply,LOT-801,25,0,18.00
+PO-2026-02,SKU-008,Meridian Hardware Co,LOT-802,30,6,55.00
+PO-2026-03,SKU-014,Northstar Robotics,LOT-803,20,0,120.00
+PO-2026-04,SKU-019,Vanguard Sensors,LOT-804,30,4,43.00
+PO-2026-05,SKU-027,Atlas Electrical,LOT-805,15,0,66.00
+PO-2026-06,SKU-031,Apex Industrial,LOT-806,4,0,28.00
