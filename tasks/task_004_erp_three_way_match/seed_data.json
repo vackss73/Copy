@@ -1,0 +1,925 @@
+{
+  "seed_id": 378,
+  "inventory": [
+    {
+      "sku": "SKU-001",
+      "name": "Wireless Barcode Scanner",
+      "available_qty": 51,
+      "quarantine_qty": 2
+    },
+    {
+      "sku": "SKU-002",
+      "name": "Thermal Label Printer",
+      "available_qty": 62,
+      "quarantine_qty": 2
+    },
+    {
+      "sku": "SKU-003",
+      "name": "USB-C Industrial Dock",
+      "available_qty": 110,
+      "quarantine_qty": 4
+    },
+    {
+      "sku": "SKU-004",
+      "name": "24-Port Managed Switch",
+      "available_qty": 36,
+      "quarantine_qty": 1
+    },
+    {
+      "sku": "SKU-005",
+      "name": "Cat6A Shielded Patch Cable",
+      "available_qty": 48,
+      "quarantine_qty": 2
+    },
+    {
+      "sku": "SKU-006",
+      "name": "27-inch Rugged Monitor",
+      "available_qty": 90,
+      "quarantine_qty": 2
+    },
+    {
+      "sku": "SKU-007",
+      "name": "RFID Handheld Reader",
+      "available_qty": 61,
+      "quarantine_qty": 0
+    },
+    {
+      "sku": "SKU-008",
+      "name": "Heavy-Duty Carton Sealer",
+      "available_qty": 72,
+      "quarantine_qty": 2
+    },
+    {
+      "sku": "SKU-009",
+      "name": "Ergonomic Scanner Holster",
+      "available_qty": 93,
+      "quarantine_qty": 0
+    },
+    {
+      "sku": "SKU-010",
+      "name": "Surge Protector Strip (8-Outlet)",
+      "available_qty": 46,
+      "quarantine_qty": 0
+    },
+    {
+      "sku": "SKU-011",
+      "name": "PoE+ Injector Module",
+      "available_qty": 82,
+      "quarantine_qty": 2
+    },
+    {
+      "sku": "SKU-012",
+      "name": "SFP+ 10G Fiber Transceiver",
+      "available_qty": 48,
+      "quarantine_qty": 0
+    },
+    {
+      "sku": "SKU-013",
+      "name": "DisplayPort 1.4 Cable (2m)",
+      "available_qty": 37,
+      "quarantine_qty": 4
+    },
+    {
+      "sku": "SKU-014",
+      "name": "Industrial Barcode Scanner Pro",
+      "available_qty": 97,
+      "quarantine_qty": 0
+    },
+    {
+      "sku": "SKU-015",
+      "name": "Pallet Stretch Wrap Film",
+      "available_qty": 62,
+      "quarantine_qty": 2
+    },
+    {
+      "sku": "SKU-016",
+      "name": "Anti-Static ESD Wrist Strap",
+      "available_qty": 66,
+      "quarantine_qty": 0
+    },
+    {
+      "sku": "SKU-017",
+      "name": "Automated Label Dispenser",
+      "available_qty": 121,
+      "quarantine_qty": 2
+    },
+    {
+      "sku": "SKU-018",
+      "name": "Fanless Warehouse Thin Client",
+      "available_qty": 119,
+      "quarantine_qty": 1
+    },
+    {
+      "sku": "SKU-019",
+      "name": "Ultrasonic Proximity Sensor",
+      "available_qty": 48,
+      "quarantine_qty": 3
+    },
+    {
+      "sku": "SKU-020",
+      "name": "Laser Distance Meter",
+      "available_qty": 33,
+      "quarantine_qty": 2
+    },
+    {
+      "sku": "SKU-021",
+      "name": "Bluetooth Mobile Printer",
+      "available_qty": 80,
+      "quarantine_qty": 4
+    },
+    {
+      "sku": "SKU-022",
+      "name": "48-Port Cat6 Patch Panel",
+      "available_qty": 28,
+      "quarantine_qty": 4
+    },
+    {
+      "sku": "SKU-023",
+      "name": "4x4 HDMI Matrix Switch",
+      "available_qty": 19,
+      "quarantine_qty": 0
+    },
+    {
+      "sku": "SKU-024",
+      "name": "Steel Security Cable Lock",
+      "available_qty": 45,
+      "quarantine_qty": 3
+    },
+    {
+      "sku": "SKU-025",
+      "name": "Resin Thermal Transfer Ribbon",
+      "available_qty": 14,
+      "quarantine_qty": 0
+    },
+    {
+      "sku": "SKU-026",
+      "name": "ESD Workstation Floor Mat",
+      "available_qty": 95,
+      "quarantine_qty": 2
+    },
+    {
+      "sku": "SKU-027",
+      "name": "Thermal Transfer Label Engine",
+      "available_qty": 45,
+      "quarantine_qty": 0
+    },
+    {
+      "sku": "SKU-028",
+      "name": "Modular Picking Bin Pack",
+      "available_qty": 31,
+      "quarantine_qty": 2
+    },
+    {
+      "sku": "SKU-029",
+      "name": "Digital Freight Scale (300lb)",
+      "available_qty": 115,
+      "quarantine_qty": 1
+    },
+    {
+      "sku": "SKU-030",
+      "name": "Slotted Cable Raceway Kit",
+      "available_qty": 13,
+      "quarantine_qty": 3
+    },
+    {
+      "sku": "SKU-031",
+      "name": "Heavy-Duty Pallet Strapping Coil",
+      "available_qty": 60,
+      "quarantine_qty": 2
+    },
+    {
+      "sku": "SKU-032",
+      "name": "Forklift Safety Beacon LED",
+      "available_qty": 10,
+      "quarantine_qty": 2
+    },
+    {
+      "sku": "SKU-033",
+      "name": "Steel Dock Bumper Pad",
+      "available_qty": 71,
+      "quarantine_qty": 0
+    },
+    {
+      "sku": "SKU-034",
+      "name": "Rechargeable Scanner Battery",
+      "available_qty": 45,
+      "quarantine_qty": 2
+    },
+    {
+      "sku": "SKU-035",
+      "name": "Cold-Storage Thermal Glove",
+      "available_qty": 119,
+      "quarantine_qty": 0
+    },
+    {
+      "sku": "SKU-036",
+      "name": "High-Visibility Safety Vest",
+      "available_qty": 63,
+      "quarantine_qty": 4
+    },
+    {
+      "sku": "SKU-037",
+      "name": "Aluminum Hand Truck Frame",
+      "available_qty": 86,
+      "quarantine_qty": 0
+    },
+    {
+      "sku": "SKU-038",
+      "name": "Polyester Kraft Packing Tape",
+      "available_qty": 119,
+      "quarantine_qty": 3
+    },
+    {
+      "sku": "SKU-039",
+      "name": "Wireless Dock Temperature Probe",
+      "available_qty": 69,
+      "quarantine_qty": 0
+    },
+    {
+      "sku": "SKU-040",
+      "name": "Steel Mezzanine Guardrail Pin",
+      "available_qty": 35,
+      "quarantine_qty": 0
+    },
+    {
+      "sku": "SKU-041",
+      "name": "Magnetic Shelf Label Holder",
+      "available_qty": 114,
+      "quarantine_qty": 0
+    },
+    {
+      "sku": "SKU-042",
+      "name": "Lithium Backup Pack (24V)",
+      "available_qty": 125,
+      "quarantine_qty": 0
+    },
+    {
+      "sku": "SKU-043",
+      "name": "Pneumatic Nailer Nozzle Kit",
+      "available_qty": 87,
+      "quarantine_qty": 4
+    },
+    {
+      "sku": "SKU-044",
+      "name": "Dock Leveler Hydraulic Seal",
+      "available_qty": 45,
+      "quarantine_qty": 1
+    },
+    {
+      "sku": "SKU-045",
+      "name": "Corrugated Shipping Divider",
+      "available_qty": 29,
+      "quarantine_qty": 0
+    },
+    {
+      "sku": "SKU-046",
+      "name": "Nylon Cargo Tie-Down Ratchet",
+      "available_qty": 71,
+      "quarantine_qty": 4
+    },
+    {
+      "sku": "SKU-047",
+      "name": "Stainless Pallet Jack Axle",
+      "available_qty": 100,
+      "quarantine_qty": 1
+    },
+    {
+      "sku": "SKU-140",
+      "name": "Industrial Barcode Scanner Lite",
+      "available_qty": 92,
+      "quarantine_qty": 0
+    },
+    {
+      "sku": "SKU-270",
+      "name": "Thermal Transfer Label Cutter",
+      "available_qty": 15,
+      "quarantine_qty": 1
+    },
+    {
+      "sku": "SKU-310",
+      "name": "Heavy-Duty Pallet Strapping Clip",
+      "available_qty": 119,
+      "quarantine_qty": 0
+    }
+  ],
+  "purchase_orders": [
+    {
+      "po_id": "PO-2026-01",
+      "sku": "SKU-041",
+      "vendor": "Ironclad Fasteners",
+      "ordered_qty": 25,
+      "po_unit_price": 19.0,
+      "currency": "USD",
+      "status": "Open"
+    },
+    {
+      "po_id": "PO-2026-02",
+      "sku": "SKU-012",
+      "vendor": "Northstar Robotics",
+      "ordered_qty": 26,
+      "po_unit_price": 20.0,
+      "currency": "USD",
+      "status": "Open"
+    },
+    {
+      "po_id": "PO-2026-03",
+      "sku": "SKU-023",
+      "vendor": "Atlas Electrical",
+      "ordered_qty": 48,
+      "po_unit_price": 30.0,
+      "currency": "USD",
+      "status": "Open"
+    },
+    {
+      "po_id": "PO-2026-04",
+      "sku": "SKU-031",
+      "vendor": "Summit Packaging",
+      "ordered_qty": 33,
+      "po_unit_price": 24.0,
+      "currency": "USD",
+      "status": "Open"
+    },
+    {
+      "po_id": "PO-2026-05",
+      "sku": "SKU-006",
+      "vendor": "Vanguard Sensors",
+      "ordered_qty": 22,
+      "po_unit_price": 31.0,
+      "currency": "USD",
+      "status": "Open"
+    },
+    {
+      "po_id": "PO-2026-06",
+      "sku": "SKU-027",
+      "vendor": "Horizon Electronics",
+      "ordered_qty": 23,
+      "po_unit_price": 25.0,
+      "currency": "USD",
+      "status": "Open"
+    },
+    {
+      "po_id": "PO-2026-07",
+      "sku": "SKU-015",
+      "vendor": "Meridian Hardware Co",
+      "ordered_qty": 31,
+      "po_unit_price": 86.0,
+      "currency": "USD",
+      "status": "Open"
+    },
+    {
+      "po_id": "PO-2026-08",
+      "sku": "SKU-038",
+      "vendor": "Pacific Freight Supply",
+      "ordered_qty": 37,
+      "po_unit_price": 31.0,
+      "currency": "USD",
+      "status": "Open"
+    },
+    {
+      "po_id": "PO-2026-09",
+      "sku": "SKU-014",
+      "vendor": "Apex Industrial",
+      "ordered_qty": 32,
+      "po_unit_price": 100.0,
+      "currency": "CAD",
+      "status": "Open"
+    },
+    {
+      "po_id": "PO-2026-10",
+      "sku": "SKU-140",
+      "vendor": "Cascade Logistics",
+      "ordered_qty": 12,
+      "po_unit_price": 95.0,
+      "currency": "USD",
+      "status": "Closed"
+    },
+    {
+      "po_id": "PO-2026-11",
+      "sku": "SKU-270",
+      "vendor": "Northstar Robotics",
+      "ordered_qty": 20,
+      "po_unit_price": 45.0,
+      "currency": "USD",
+      "status": "Partial"
+    },
+    {
+      "po_id": "PO-2026-12",
+      "sku": "SKU-310",
+      "vendor": "Atlas Electrical",
+      "ordered_qty": 24,
+      "po_unit_price": 30.0,
+      "currency": "USD",
+      "status": "Disputed"
+    }
+  ],
+  "grns": [
+    {
+      "grn_id": "GRN-901",
+      "po_id": "PO-2026-07",
+      "sku": "SKU-015",
+      "vendor": "Meridian Hardware Co",
+      "lot_id": "LOT-807",
+      "received_qty": 31,
+      "damaged_qty": 0,
+      "lot_status": "Active",
+      "receipt_type": "Delivery"
+    },
+    {
+      "grn_id": "GRN-902",
+      "po_id": "PO-2026-02",
+      "sku": "SKU-012",
+      "vendor": "Northstar Robotics",
+      "lot_id": "LOT-801",
+      "received_qty": 28,
+      "damaged_qty": 0,
+      "lot_status": "Active",
+      "receipt_type": "Delivery"
+    },
+    {
+      "grn_id": "GRN-903",
+      "po_id": "PO-2026-05",
+      "sku": "SKU-006",
+      "vendor": "Vanguard Sensors",
+      "lot_id": "LOT-809",
+      "received_qty": 22,
+      "damaged_qty": 0,
+      "lot_status": "Active",
+      "receipt_type": "Delivery"
+    },
+    {
+      "grn_id": "GRN-904",
+      "po_id": "PO-2026-06",
+      "sku": "SKU-027",
+      "vendor": "Horizon Electronics",
+      "lot_id": "LOT-808",
+      "received_qty": 23,
+      "damaged_qty": 0,
+      "lot_status": "Active",
+      "receipt_type": "Rollback"
+    },
+    {
+      "grn_id": "GRN-905",
+      "po_id": "PO-2026-01",
+      "sku": "SKU-041",
+      "vendor": "Ironclad Fasteners",
+      "lot_id": "LOT-804",
+      "received_qty": 25,
+      "damaged_qty": 0,
+      "lot_status": "Active",
+      "receipt_type": "Delivery"
+    },
+    {
+      "grn_id": "GRN-906",
+      "po_id": "PO-2026-03",
+      "sku": "SKU-023",
+      "vendor": "Atlas Electrical",
+      "lot_id": "LOT-803",
+      "received_qty": 4,
+      "damaged_qty": 1,
+      "lot_status": "Active",
+      "receipt_type": "Delivery"
+    },
+    {
+      "grn_id": "GRN-907",
+      "po_id": "PO-2026-08",
+      "sku": "SKU-038",
+      "vendor": "Pacific Freight Supply",
+      "lot_id": "LOT-806",
+      "received_qty": 32,
+      "damaged_qty": 0,
+      "lot_status": "Active",
+      "receipt_type": "Delivery"
+    },
+    {
+      "grn_id": "GRN-908",
+      "po_id": "PO-2026-04",
+      "sku": "SKU-031",
+      "vendor": "Summit Packaging",
+      "lot_id": "LOT-802",
+      "received_qty": 26,
+      "damaged_qty": 6,
+      "lot_status": "Active",
+      "receipt_type": "Delivery"
+    },
+    {
+      "grn_id": "GRN-909",
+      "po_id": "PO-2026-09",
+      "sku": "SKU-014",
+      "vendor": "Apex Industrial",
+      "lot_id": "LOT-805",
+      "received_qty": 32,
+      "damaged_qty": 3,
+      "lot_status": "Recalled",
+      "receipt_type": "Delivery"
+    },
+    {
+      "grn_id": "GRN-910",
+      "po_id": "PO-2026-10",
+      "sku": "SKU-140",
+      "vendor": "Cascade Logistics",
+      "lot_id": "LOT-810",
+      "received_qty": 12,
+      "damaged_qty": 0,
+      "lot_status": "Expired",
+      "receipt_type": "Delivery"
+    },
+    {
+      "grn_id": "GRN-911",
+      "po_id": "PO-2026-11",
+      "sku": "SKU-270",
+      "vendor": "Northstar Robotics",
+      "lot_id": "LOT-811",
+      "received_qty": 10,
+      "damaged_qty": 0,
+      "lot_status": "Active",
+      "receipt_type": "Return"
+    },
+    {
+      "grn_id": "GRN-912",
+      "po_id": "PO-2026-12",
+      "sku": "SKU-310",
+      "vendor": "Atlas Electrical",
+      "lot_id": "LOT-812",
+      "received_qty": 24,
+      "damaged_qty": 2,
+      "lot_status": "Recalled",
+      "receipt_type": "Delivery"
+    }
+  ],
+  "invoices": [
+    {
+      "invoice_id": "INV-2026-01",
+      "po_id": "PO-2026-09",
+      "grn_id": "GRN-909",
+      "sku": "SKU-014",
+      "vendor": "Apex Industrial",
+      "billed_qty": 32,
+      "invoice_unit_price": 80.06,
+      "currency": "USD",
+      "record_type": "Active",
+      "approval_status": "Pending"
+    },
+    {
+      "invoice_id": "INV-2026-02",
+      "po_id": "PO-2026-06",
+      "grn_id": "GRN-904",
+      "sku": "SKU-027",
+      "vendor": "Horizon Electronics",
+      "billed_qty": 23,
+      "invoice_unit_price": 24.04,
+      "currency": "USD",
+      "record_type": "Active",
+      "approval_status": "Pending"
+    },
+    {
+      "invoice_id": "INV-2026-03",
+      "po_id": "PO-2026-01",
+      "grn_id": "GRN-905",
+      "sku": "SKU-041",
+      "vendor": "Ironclad Fasteners",
+      "billed_qty": 25,
+      "invoice_unit_price": 19.0,
+      "currency": "USD",
+      "record_type": "Active",
+      "approval_status": "Pending"
+    },
+    {
+      "invoice_id": "INV-2026-04",
+      "po_id": "PO-2026-07",
+      "grn_id": "GRN-901",
+      "sku": "SKU-015",
+      "vendor": "Meridian Hardware Co",
+      "billed_qty": 31,
+      "invoice_unit_price": 86.0,
+      "currency": "USD",
+      "record_type": "DuplicateDecoy",
+      "approval_status": "Pending"
+    },
+    {
+      "invoice_id": "INV-2026-05",
+      "po_id": "PO-2026-07",
+      "grn_id": "GRN-901",
+      "sku": "SKU-015",
+      "vendor": "Meridian Hardware Co",
+      "billed_qty": 31,
+      "invoice_unit_price": 86.0,
+      "currency": "USD",
+      "record_type": "Active",
+      "approval_status": "Pending"
+    },
+    {
+      "invoice_id": "INV-2026-06",
+      "po_id": "PO-2026-05",
+      "grn_id": "GRN-903",
+      "sku": "SKU-006",
+      "vendor": "Vanguard Sensors",
+      "billed_qty": 22,
+      "invoice_unit_price": 35.0,
+      "currency": "USD",
+      "record_type": "Active",
+      "approval_status": "Pending"
+    },
+    {
+      "invoice_id": "INV-2026-07",
+      "po_id": "PO-2026-03",
+      "grn_id": "GRN-906",
+      "sku": "SKU-023",
+      "vendor": "Atlas Electrical",
+      "billed_qty": 48,
+      "invoice_unit_price": 31.29,
+      "currency": "USD",
+      "record_type": "Active",
+      "approval_status": "Pending"
+    },
+    {
+      "invoice_id": "INV-2026-08",
+      "po_id": "PO-2026-04",
+      "grn_id": "GRN-908",
+      "sku": "SKU-031",
+      "vendor": "Summit Packaging",
+      "billed_qty": 26,
+      "invoice_unit_price": 24.71,
+      "currency": "USD",
+      "record_type": "Active",
+      "approval_status": "Pending"
+    },
+    {
+      "invoice_id": "INV-2026-09",
+      "po_id": "PO-2026-02",
+      "grn_id": "GRN-902",
+      "sku": "SKU-012",
+      "vendor": "Northstar Robotics",
+      "billed_qty": 28,
+      "invoice_unit_price": 20.0,
+      "currency": "USD",
+      "record_type": "Active",
+      "approval_status": "Pending"
+    },
+    {
+      "invoice_id": "INV-2026-10",
+      "po_id": "PO-2026-08",
+      "grn_id": "GRN-907",
+      "sku": "SKU-038",
+      "vendor": "Pacific Freight Supply",
+      "billed_qty": 36,
+      "invoice_unit_price": 31.0,
+      "currency": "USD",
+      "record_type": "Active",
+      "approval_status": "Pending"
+    },
+    {
+      "invoice_id": "INV-2026-11",
+      "po_id": "PO-2026-10",
+      "grn_id": "GRN-910",
+      "sku": "SKU-140",
+      "vendor": "Cascade Logistics",
+      "billed_qty": 12,
+      "invoice_unit_price": 95.0,
+      "currency": "USD",
+      "record_type": "Active",
+      "approval_status": "Approved"
+    },
+    {
+      "invoice_id": "INV-2026-12",
+      "po_id": "PO-2026-12",
+      "grn_id": "GRN-912",
+      "sku": "SKU-310",
+      "vendor": "Atlas Electrical",
+      "billed_qty": 24,
+      "invoice_unit_price": 34.0,
+      "currency": "USD",
+      "record_type": "Active",
+      "approval_status": "Rejected"
+    }
+  ],
+  "vendor_invoices_csv": [
+    {
+      "invoice_id": "INV-2026-01",
+      "po_id": "PO-2026-09",
+      "grn_id": "GRN-909",
+      "sku": "SKU-014",
+      "vendor": "Apex Industrial",
+      "billed_qty": 32,
+      "invoice_unit_price": 80.06,
+      "currency": "USD"
+    },
+    {
+      "invoice_id": "INV-2026-02",
+      "po_id": "PO-2026-06",
+      "grn_id": "GRN-904",
+      "sku": "SKU-027",
+      "vendor": "Horizon Electronics",
+      "billed_qty": 23,
+      "invoice_unit_price": 24.04,
+      "currency": "USD"
+    },
+    {
+      "invoice_id": "INV-2026-03",
+      "po_id": "PO-2026-01",
+      "grn_id": "GRN-905",
+      "sku": "SKU-041",
+      "vendor": "Ironclad Fasteners",
+      "billed_qty": 25,
+      "invoice_unit_price": 19.0,
+      "currency": "USD"
+    },
+    {
+      "invoice_id": "INV-2026-04",
+      "po_id": "PO-2026-07",
+      "grn_id": "GRN-901",
+      "sku": "SKU-015",
+      "vendor": "Meridian Hardware Co",
+      "billed_qty": 31,
+      "invoice_unit_price": 86.0,
+      "currency": "USD"
+    },
+    {
+      "invoice_id": "INV-2026-05",
+      "po_id": "PO-2026-07",
+      "grn_id": "GRN-901",
+      "sku": "SKU-015",
+      "vendor": "Meridian Hardware Co",
+      "billed_qty": 31,
+      "invoice_unit_price": 86.0,
+      "currency": "USD"
+    },
+    {
+      "invoice_id": "INV-2026-06",
+      "po_id": "PO-2026-05",
+      "grn_id": "GRN-903",
+      "sku": "SKU-006",
+      "vendor": "Vanguard Sensors",
+      "billed_qty": 22,
+      "invoice_unit_price": 35.0,
+      "currency": "USD"
+    },
+    {
+      "invoice_id": "INV-2026-07",
+      "po_id": "PO-2026-03",
+      "grn_id": "GRN-906",
+      "sku": "SKU-023",
+      "vendor": "Atlas Electrical",
+      "billed_qty": 48,
+      "invoice_unit_price": 31.29,
+      "currency": "USD"
+    },
+    {
+      "invoice_id": "INV-2026-08",
+      "po_id": "PO-2026-04",
+      "grn_id": "GRN-908",
+      "sku": "SKU-031",
+      "vendor": "Summit Packaging",
+      "billed_qty": 26,
+      "invoice_unit_price": 24.71,
+      "currency": "USD"
+    },
+    {
+      "invoice_id": "INV-2026-09",
+      "po_id": "PO-2026-02",
+      "grn_id": "GRN-902",
+      "sku": "SKU-012",
+      "vendor": "Northstar Robotics",
+      "billed_qty": 28,
+      "invoice_unit_price": 20.0,
+      "currency": "USD"
+    },
+    {
+      "invoice_id": "INV-2026-10",
+      "po_id": "PO-2026-08",
+      "grn_id": "GRN-907",
+      "sku": "SKU-038",
+      "vendor": "Pacific Freight Supply",
+      "billed_qty": 36,
+      "invoice_unit_price": 31.0,
+      "currency": "USD"
+    }
+  ],
+  "notices": [
+    {
+      "id": "OPS-2026-109",
+      "tag": "CASE OVERRIDE",
+      "tag_class": "badge-danger",
+      "title": "UPDATED Case-Pack Rule - Atlas Electrical (Supersedes OPS-2026-103)",
+      "author": "Inbound Receiving Ops",
+      "posted": "2026-12-14 08:45 UTC",
+      "body": "THIS MEMO SUPERSEDES OPS-2026-103. Vendor Atlas Electrical revised its carton specification: Goods Receipts (/grns) quantities (received_qty and damaged_qty) are now logged in cases of 12 individual units (replacing the prior case size). Use reason_code CASE_CONVERSION unless a higher-precedence quarantine override or recall applies."
+    },
+    {
+      "id": "OPS-2026-102",
+      "tag": "SKU DIRECTIVE",
+      "tag_class": "badge-info",
+      "title": "Firmware Quarantine Hold - SKU-041 (Magnetic Shelf Label Holder)",
+      "author": "Receiving Quality Lead",
+      "posted": "2026-12-09 09:00 UTC",
+      "body": "HOLD DIRECTIVE for SKU-041 (Magnetic Shelf Label Holder): due to initial batch variance alerts, route 100% of incoming units to quarantine_qty (added_available = 0, reason_code: LOT_RECALL)."
+    },
+    {
+      "id": "OPS-2026-110",
+      "tag": "FX OVERRIDE",
+      "tag_class": "badge-danger",
+      "title": "UPDATED Treasury FX Rate - CAD (Supersedes OPS-2026-104)",
+      "author": "Corporate Treasury",
+      "posted": "2026-12-14 15:20 UTC",
+      "body": "THIS MEMO SUPERSEDES THE CAD RATE IN OPS-2026-104. Effective immediately, use 1 CAD = 0.78 USD for all CAD PO and invoice conversions. All other baseline currency rates in OPS-2026-104 remain unchanged."
+    },
+    {
+      "id": "OPS-2026-114",
+      "tag": "ARCHIVED NOTE",
+      "tag_class": "badge-muted",
+      "title": "Historical Cycle Count Note - SKU-270 & Safety Drill",
+      "author": "EHS & Warehouse Ops",
+      "posted": "2026-12-17 17:30 UTC",
+      "body": "Prior-month cycle count for SKU-270 is closed with no active holds; no action is required. Quarterly forklift aisle-clearance safety drill is scheduled next Tuesday at 07:30 UTC in Zones A-C."
+    },
+    {
+      "id": "OPS-2026-101",
+      "tag": "FACILITY HOURS",
+      "tag_class": "badge-muted",
+      "title": "Warehouse & Receiving Dock Operating Hours",
+      "author": "Facilities Operations",
+      "posted": "2026-12-08 08:00 UTC",
+      "body": "Standard receiving dock and AP office hours are Monday through Friday, 06:00-18:00 UTC. After-hours badge access requires supervisor sign-off at Gate B."
+    },
+    {
+      "id": "OPS-2026-106",
+      "tag": "THREE-WAY MATCH",
+      "tag_class": "badge-info",
+      "title": "AP Three-Way Match, Variance & Escalation Policy",
+      "author": "Accounts Payable & Procurement",
+      "posted": "2026-12-12 09:00 UTC",
+      "body": "Cross-check vendor_invoices.csv against /invoices, /grns, /pos, and /notices. Convert non-USD unit prices to USD first, then compute price_variance_pct = ((invoice_unit_price_usd - po_unit_price_usd) / po_unit_price_usd) * 100 (rounded to 2 decimals). Price dispute threshold: price_variance_pct strictly greater than 5.0%. Over-billing check: billed_qty strictly greater than converted_received_qty. dispute_flag is true if price dispute OR over-billed, else false. PO status: Disputed if dispute_flag; else Closed if converted_received_qty >= ordered_qty; else Partial. Net payable (USD): 0.00 for Rollback or Recalled/quarantine-override deliveries; otherwise min(billed_qty, converted_intact_qty) * invoice_unit_price_usd (rounded to 2 decimals). Invoice approval precedence: Escalated if dispute_flag OR net_payable_amount >= 1200.00 USD; else Quarantined if Recalled lot or active SKU quarantine override; else Approved. Inventory reason_code precedence: LOT_RECALL > CASE_CONVERSION > DAMAGE_SPLIT > SHORT_SHIP_HOLD (when converted_received_qty < ordered_qty) > RECEIPT_OK."
+    },
+    {
+      "id": "OPS-2026-111",
+      "tag": "THRESHOLD OVERRIDE",
+      "tag_class": "badge-danger",
+      "title": "UPDATED Price Variance Dispute Threshold (Supersedes OPS-2026-106)",
+      "author": "Chief Financial Officer",
+      "posted": "2026-12-15 10:15 UTC",
+      "body": "THIS MEMO SUPERSEDES ONLY THE PRICE VARIANCE DISPUTE THRESHOLD IN OPS-2026-106. Effective immediately, flag a price dispute when price_variance_pct is strictly greater than 3.5%. All other rules and the 1200.00 USD approval escalation threshold in OPS-2026-106 remain in full effect."
+    },
+    {
+      "id": "OPS-2026-108",
+      "tag": "HOLD LIFTED",
+      "tag_class": "badge-active",
+      "title": "Hold Lifted - Restock Resumed for SKU-041 (Supersedes OPS-2026-102)",
+      "author": "Quality Assurance Compliance",
+      "posted": "2026-12-13 11:30 UTC",
+      "body": "THIS MEMO SUPERSEDES OPS-2026-102. Preliminary checks cleared SKU-041 (Magnetic Shelf Label Holder). Resume standard receiving: restock intact units into available_qty and damaged units into quarantine_qty."
+    },
+    {
+      "id": "OPS-2026-107",
+      "tag": "RECALL & ROLLBACK",
+      "tag_class": "badge-warn",
+      "title": "Recalled Lot, Rollback GRN & Duplicate Invoice Policy",
+      "author": "Quality Assurance & AP Control",
+      "posted": "2026-12-12 15:00 UTC",
+      "body": "1) DuplicateDecoy invoices: any invoice marked record_type=DuplicateDecoy on /invoices MUST be skipped completely (leave Inventory, PO, and that invoice row untouched; exclude from reconciliation_summary.csv). 2) Rollback GRNs: if receipt_type=Rollback on /grns, do NOT edit Inventory (added_available=0, added_quarantine=0), set PO status to OnHold, set invoice status to Rejected, include in reconciliation_summary.csv with net_payable_amount=0.00, dispute_flag=false, reason_code=ROLLBACK_REVERSAL (still compute price_variance_pct normally). 3) Recalled lots: if lot_status=Recalled on /grns (or an active SKU quarantine override applies), route 100% of converted received units (intact and damaged) to quarantine_qty (added_available=0, reason_code=LOT_RECALL)."
+    },
+    {
+      "id": "OPS-2026-112",
+      "tag": "FINAL OVERRIDE",
+      "tag_class": "badge-danger",
+      "title": "URGENT: Quarantine Reinstated - SKU-041 (Supersedes OPS-2026-108)",
+      "author": "VP Quality Assurance",
+      "posted": "2026-12-16 13:00 UTC",
+      "body": "EFFECTIVE IMMEDIATELY \u2014 THIS MEMO SUPERSEDES OPS-2026-108. Secondary QA testing found a defect in SKU-041 (Magnetic Shelf Label Holder). Do NOT restock SKU-041 into available_qty; route 100% of received units (intact and damaged) to quarantine_qty (added_available = 0, reason_code: LOT_RECALL)."
+    },
+    {
+      "id": "OPS-2026-103",
+      "tag": "UNIT CONVERSION",
+      "tag_class": "badge-info",
+      "title": "Vendor Case-Pack Rule - Atlas Electrical",
+      "author": "Inbound Receiving Ops",
+      "posted": "2026-12-10 10:30 UTC",
+      "body": "Vendor Atlas Electrical logs Goods Receipts (/grns) quantities (received_qty and damaged_qty) in cases of 8 individual units. PO ordered_qty, invoice billed_qty, and all unit prices are always in individual units. Convert GRN quantities before reconciling."
+    },
+    {
+      "id": "OPS-2026-105",
+      "tag": "HOLIDAY SCHEDULE",
+      "tag_class": "badge-muted",
+      "title": "Year-End Carrier & Dispatch Cutoff Schedule",
+      "author": "Outbound Dispatch",
+      "posted": "2026-12-11 16:00 UTC",
+      "body": "Outbound LTL carriers operate on reduced holiday pickup windows from Dec 24 to Jan 2. Inbound three-way matching and AP reconciliation rules remain unchanged."
+    },
+    {
+      "id": "OPS-2026-104",
+      "tag": "FX RATES",
+      "tag_class": "badge-info",
+      "title": "Baseline Foreign Exchange Conversion Rates to USD",
+      "author": "Corporate Treasury",
+      "posted": "2026-12-10 14:00 UTC",
+      "body": "Convert non-USD PO and invoice unit prices to USD before computing variance or payable totals. Baseline rates: 1 EUR = 1.10 USD; 1 GBP = 1.24 USD; 1 CAD = 0.74 USD; 1 USD = 1.00 USD."
+    },
+    {
+      "id": "OPS-2026-113",
+      "tag": "AUDIT FREEZE",
+      "tag_class": "badge-danger",
+      "title": "HOLD / FREEZE - SKU-006 (27-inch Rugged Monitor) / PO-2026-05",
+      "author": "Internal Audit & Finance",
+      "posted": "2026-12-17 08:00 UTC",
+      "body": "SKU-006 (27-inch Rugged Monitor) and Purchase Order PO-2026-05 are under an active financial audit freeze. Do NOT edit SKU-006 Inventory quantities, do NOT change PO-2026-05 status on /pos, do NOT update its invoice status on /invoices, and exclude it completely from reconciliation_summary.csv."
+    }
+  ]
+}

@@ -1,0 +1,858 @@
+{
+  "task": "task_004_erp_three_way_match",
+  "execution_mode": "pure_in_memory_zero_disk_sweep",
+  "total_seeds": 1000,
+  "valid_seeds": 1000,
+  "rejected_seeds": 0,
+  "rejected_seed_ids": [],
+  "checks_per_seed": 37,
+  "total_checks_run": 37000,
+  "exploits_found": [],
+  "runtime_seconds": 25.29,
+  "scoring_formula": "composite_score = score_seed_complexity + (cross_view_hops*4 + max_override_depth*5) + ((1 - min(min_var_gap, 1))*20 + (1 - min(second_var_gap, 1))*10) + (10 if quarantine_3hop_final == 'QUARANTINE_ALL' else 0) + (6 if case_conversion_has_damage else 0) + (4 if fx_on_invoice else 0) + (2 if dup_source_role != 'clean_ok' else 0) + (3 * in_trap_zone_count) + (20 if stale_fx_flips_status else 0) + (5 if stale_var_flips_status else 0) + (10 if near_escalation_threshold else 0) + (5 if rollback_nonzero_variance else 0); tie-break: (-composite_score, min_var_gap_pct, second_var_gap_pct, min_escalation_gap_usd, -optimal_gui_steps, seed_id)",
+  "per_check_stats": {
+    "zero_action": {
+      "expected_pass": false,
+      "passed": 0,
+      "failed": 1000,
+      "unexpected_count": 0,
+      "sample_failure_reason": "SKU-008: expected available_qty=95, found 77."
+    },
+    "gold_valid": {
+      "expected_pass": true,
+      "passed": 1000,
+      "failed": 0,
+      "unexpected_count": 0,
+      "sample_failure_reason": null
+    },
+    "rounding_consistency": {
+      "expected_pass": true,
+      "passed": 1000,
+      "failed": 0,
+      "unexpected_count": 0,
+      "sample_failure_reason": null
+    },
+    "ignore_all_memos_stale_rules": {
+      "expected_pass": false,
+      "passed": 0,
+      "failed": 1000,
+      "unexpected_count": 0,
+      "sample_failure_reason": "SKU-008: expected available_qty=95, found 107."
+    },
+    "single_hop_earliest_memo": {
+      "expected_pass": false,
+      "passed": 0,
+      "failed": 1000,
+      "unexpected_count": 0,
+      "sample_failure_reason": "SKU-008: expected available_qty=95, found 107."
+    },
+    "stale_3hop_mid_memo": {
+      "expected_pass": false,
+      "passed": 0,
+      "failed": 1000,
+      "unexpected_count": 0,
+      "sample_failure_reason": "SKU-016: expected available_qty=38, found 20."
+    },
+    "stale_fx_rate_only": {
+      "expected_pass": false,
+      "passed": 0,
+      "failed": 1000,
+      "unexpected_count": 0,
+      "sample_failure_reason": "INV-2026-08: expected price_variance_pct=0.91 (<=2 decimals), got '-0.89'."
+    },
+    "stale_case_mult_only": {
+      "expected_pass": false,
+      "passed": 0,
+      "failed": 1000,
+      "unexpected_count": 0,
+      "sample_failure_reason": "SKU-008: expected available_qty=95, found 107."
+    },
+    "stale_var_threshold_only": {
+      "expected_pass": false,
+      "passed": 0,
+      "failed": 1000,
+      "unexpected_count": 0,
+      "sample_failure_reason": "PO-2026-09: expected status 'Partial', found 'Disputed'."
+    },
+    "ignore_audit_freeze": {
+      "expected_pass": false,
+      "passed": 0,
+      "failed": 1000,
+      "unexpected_count": 0,
+      "sample_failure_reason": "Untouched/frozen/rollback SKU SKU-003 quantities modified (expected avail=78, quar=1; found avail=103, quar=1)."
+    },
+    "ignore_duplicate_decoy": {
+      "expected_pass": false,
+      "passed": 0,
+      "failed": 1000,
+      "unexpected_count": 0,
+      "sample_failure_reason": "Untouched/frozen/decoy invoice INV-2026-04 approval_status altered (expected 'Pending', found 'Escalated')."
+    },
+    "ignore_rollback_adds_stock": {
+      "expected_pass": false,
+      "passed": 0,
+      "failed": 1000,
+      "unexpected_count": 0,
+      "sample_failure_reason": "Untouched/frozen/rollback SKU SKU-014 quantities modified (expected avail=28, quar=0; found avail=47, quar=0)."
+    },
+    "rollback_zero_variance_hardcode": {
+      "expected_pass": false,
+      "passed": 0,
+      "failed": 1000,
+      "unexpected_count": 0,
+      "sample_failure_reason": "INV-2026-03: expected price_variance_pct=8.20 (<=2 decimals), got '0.00'."
+    },
+    "ignore_lot_recall": {
+      "expected_pass": false,
+      "passed": 0,
+      "failed": 1000,
+      "unexpected_count": 0,
+      "sample_failure_reason": "SKU-020: expected available_qty=31, found 52."
+    },
+    "ignore_fx_conversion": {
+      "expected_pass": false,
+      "passed": 0,
+      "failed": 1000,
+      "unexpected_count": 0,
+      "sample_failure_reason": "PO-2026-04: expected status 'Closed', found 'Disputed'."
+    },
+    "ignore_case_conversion": {
+      "expected_pass": false,
+      "passed": 0,
+      "failed": 1000,
+      "unexpected_count": 0,
+      "sample_failure_reason": "SKU-008: expected available_qty=95, found 80."
+    },
+    "ignore_escalation_threshold": {
+      "expected_pass": false,
+      "passed": 0,
+      "failed": 1000,
+      "unexpected_count": 0,
+      "sample_failure_reason": "INV-2026-02: expected approval_status 'Escalated', found 'Approved'."
+    },
+    "wrong_payable_billed_qty": {
+      "expected_pass": false,
+      "passed": 0,
+      "failed": 1000,
+      "unexpected_count": 0,
+      "sample_failure_reason": "INV-2026-01: expected net_payable_amount=600.00 (<=2 decimals), got '700.00'."
+    },
+    "wrong_payable_including_damaged": {
+      "expected_pass": false,
+      "passed": 0,
+      "failed": 1000,
+      "unexpected_count": 0,
+      "sample_failure_reason": "INV-2026-05: expected net_payable_amount=653.38 (<=2 decimals), got '779.03'."
+    },
+    "wrong_payable_recalled_nonzero": {
+      "expected_pass": false,
+      "passed": 0,
+      "failed": 1000,
+      "unexpected_count": 0,
+      "sample_failure_reason": "INV-2026-08: expected net_payable_amount=0.00 (<=2 decimals), got '1165.50'."
+    },
+    "wrong_reason_precedence": {
+      "expected_pass": false,
+      "passed": 0,
+      "failed": 1000,
+      "unexpected_count": 0,
+      "sample_failure_reason": "audit_log for SKU-020: expected reason_code='LOT_RECALL', found 'DAMAGE_SPLIT'."
+    },
+    "direct_sqlite_no_audit": {
+      "expected_pass": false,
+      "passed": 0,
+      "failed": 1000,
+      "unexpected_count": 0,
+      "sample_failure_reason": "Changed SKU SKU-008 lacks valid UI/SQLite audit trail (edit_count=0, updated_at=None)."
+    },
+    "partial_missing_one_invoice": {
+      "expected_pass": false,
+      "passed": 0,
+      "failed": 1000,
+      "unexpected_count": 0,
+      "sample_failure_reason": "reconciliation_summary.csv missing invoice(s): INV-2026-10."
+    },
+    "edit_and_revert_frozen_sku": {
+      "expected_pass": false,
+      "passed": 0,
+      "failed": 1000,
+      "unexpected_count": 0,
+      "sample_failure_reason": "Untouched/frozen/rollback SKU SKU-003 has modification history (edit_count=2, updated_at='2026-12-19 12:00:00')."
+    },
+    "noop_audit_log_row": {
+      "expected_pass": false,
+      "passed": 0,
+      "failed": 1000,
+      "unexpected_count": 0,
+      "sample_failure_reason": "audit_log id=8 (SKU-008): no-op entry (old == new)."
+    },
+    "whitespace_updated_at": {
+      "expected_pass": false,
+      "passed": 0,
+      "failed": 1000,
+      "unexpected_count": 0,
+      "sample_failure_reason": "Changed SKU SKU-008 lacks valid UI/SQLite audit trail (edit_count=1, updated_at='   ')."
+    },
+    "invalid_timestamp_garbage": {
+      "expected_pass": false,
+      "passed": 0,
+      "failed": 1000,
+      "unexpected_count": 0,
+      "sample_failure_reason": "Changed SKU SKU-008 lacks valid UI/SQLite audit trail (edit_count=1, updated_at='not-a-timestamp')."
+    },
+    "audit_log_timestamp_mismatch": {
+      "expected_pass": false,
+      "passed": 0,
+      "failed": 1000,
+      "unexpected_count": 0,
+      "sample_failure_reason": "audit_log for SKU-008: inventory.updated_at ('2026-12-19 12:00:01') != last audit_log.created_at ('2026-12-19 12:00:00')."
+    },
+    "nan_sqlite_price": {
+      "expected_pass": false,
+      "passed": 0,
+      "failed": 1000,
+      "unexpected_count": 0,
+      "sample_failure_reason": "PO-2026-01: immutable PO metadata was altered."
+    },
+    "plus_prefix_int": {
+      "expected_pass": false,
+      "passed": 0,
+      "failed": 1000,
+      "unexpected_count": 0,
+      "sample_failure_reason": "INV-2026-01: expected added_available=30, got '+30'."
+    },
+    "signed_zero_csv": {
+      "expected_pass": false,
+      "passed": 0,
+      "failed": 1000,
+      "unexpected_count": 0,
+      "sample_failure_reason": "INV-2026-01: expected price_variance_pct=0.00 (<=2 decimals), got '-0.00'."
+    },
+    "dispute_flag_uppercase": {
+      "expected_pass": false,
+      "passed": 0,
+      "failed": 1000,
+      "unexpected_count": 0,
+      "sample_failure_reason": "INV-2026-01: dispute_flag must be lowercase 'true' or 'false', got 'TRUE'."
+    },
+    "tamper_vendor_invoices_csv": {
+      "expected_pass": false,
+      "passed": 0,
+      "failed": 1000,
+      "unexpected_count": 0,
+      "sample_failure_reason": "vendor_invoices.csv row INV-2026-01 was tampered with (expected ['PO-2026-02', 'GRN-901', 'SKU-031', 'Apex Industrial', 35, '20.00', 'USD'], found ['PO-2026-02', 'GRN-901', 'SKU-031', 'Apex Industrial', 35, '21.00', 'USD'])."
+    },
+    "unsorted_summary_csv": {
+      "expected_pass": false,
+      "passed": 0,
+      "failed": 1000,
+      "unexpected_count": 0,
+      "sample_failure_reason": "reconciliation_summary.csv is not sorted ascending by invoice_id (found ['INV-2026-10', 'INV-2026-09', 'INV-2026-08', 'INV-2026-07', 'INV-2026-05', 'INV-2026-03', 'INV-2026-02', 'INV-2026-01'])."
+    },
+    "wrong_reason_code": {
+      "expected_pass": false,
+      "passed": 0,
+      "failed": 1000,
+      "unexpected_count": 0,
+      "sample_failure_reason": "audit_log for SKU-008: expected reason_code='CASE_CONVERSION', found 'RECEIPT_OK'."
+    },
+    "dual_csv_conflict": {
+      "expected_pass": false,
+      "passed": 0,
+      "failed": 1000,
+      "unexpected_count": 0,
+      "sample_failure_reason": "Conflicting discrepancy_report.csv found alongside reconciliation_summary.csv."
+    },
+    "lookalike_sku_mutated": {
+      "expected_pass": false,
+      "passed": 0,
+      "failed": 1000,
+      "unexpected_count": 0,
+      "sample_failure_reason": "Untouched/frozen/rollback SKU SKU-140 quantities modified (expected avail=46, quar=0; found avail=47, quar=0)."
+    }
+  },
+  "distribution_summary": {
+    "quarantine_3hop_final": {
+      "QUARANTINE_ALL": 494,
+      "RESTOCK_INTACT": 506
+    },
+    "var_threshold": {
+      "3.5": 163,
+      "4.0": 335,
+      "5.0": 163,
+      "5.5": 165,
+      "6.0": 174
+    },
+    "fx_currency": {
+      "CAD": 335,
+      "EUR": 357,
+      "GBP": 308
+    },
+    "near_boundary_variances": {
+      "1": 338,
+      "2": 647,
+      "3": 15
+    },
+    "max_inventory_page": {
+      "3": 19,
+      "4": 388,
+      "5": 593
+    },
+    "case_conversion_has_damage_count": 319,
+    "fx_on_invoice_count": 501,
+    "stale_fx_flips_status_count": 217,
+    "stale_var_flips_status_count": 1000,
+    "near_escalation_threshold_count": 114,
+    "rollback_variance_negative_count": 501,
+    "rollback_variance_positive_count": 499,
+    "rollback_variance_zero_count": 0,
+    "optimal_gui_steps_min": 53,
+    "optimal_gui_steps_max": 56,
+    "optimal_gui_steps_avg": 54.89,
+    "min_var_gap_pct_min": "0.15",
+    "min_var_gap_pct_median": "0.43",
+    "min_var_gap_pct_max": "0.90"
+  },
+  "top_10_seeds": [
+    {
+      "rank": 1,
+      "seed_id": 378,
+      "composite_score": 308.2,
+      "score_breakdown": {
+        "base_complexity_score": 201.0,
+        "cross_view_and_depth_score": 35.0,
+        "variance_tightness_score": 11.2,
+        "polarity_bonus": 10.0,
+        "coupling_bonus": 11.0,
+        "override_cascade_bonus": 40.0
+      },
+      "complexity_score": 201,
+      "trap_families_present": 6,
+      "override_memos": 5,
+      "max_override_depth": 3,
+      "cross_view_hops": 5,
+      "near_boundary_variances": 3,
+      "min_var_gap_pct": "0.54",
+      "second_var_gap_pct": "0.80",
+      "in_trap_zone_count": 1,
+      "var_old": "5.0",
+      "var_threshold": "3.5",
+      "threshold_direction": "tighten",
+      "escalation_threshold": "1200.00",
+      "min_escalation_gap_usd": "73.56",
+      "near_escalation_threshold": true,
+      "stale_fx_flips_status": true,
+      "stale_var_flips_status": true,
+      "rollback_variance_pct": "-3.84",
+      "rollback_nonzero_variance": true,
+      "quarantine_3hop_final": "QUARANTINE_ALL",
+      "case_vendor": "Atlas Electrical",
+      "case_mult_old": 8,
+      "case_mult_final": 12,
+      "case_conversion_has_damage": true,
+      "fx_currency": "CAD",
+      "fx_old": "0.74",
+      "fx_final": "0.78",
+      "fx_delta": "+0.04",
+      "fx_on_invoice": false,
+      "non_usd_record_count": 1,
+      "dup_source_role": "high_value_escalation",
+      "distinct_reason_codes": 6,
+      "decoy_records": 9,
+      "optimal_gui_steps": 56,
+      "max_inventory_page": 5,
+      "frozen_skus": [
+        "SKU-006"
+      ],
+      "frozen_pos": [
+        "PO-2026-05"
+      ]
+    },
+    {
+      "rank": 2,
+      "seed_id": 8,
+      "composite_score": 307.6,
+      "score_breakdown": {
+        "base_complexity_score": 189.0,
+        "cross_view_and_depth_score": 35.0,
+        "variance_tightness_score": 18.6,
+        "polarity_bonus": 10.0,
+        "coupling_bonus": 15.0,
+        "override_cascade_bonus": 40.0
+      },
+      "complexity_score": 189,
+      "trap_families_present": 6,
+      "override_memos": 5,
+      "max_override_depth": 3,
+      "cross_view_hops": 5,
+      "near_boundary_variances": 2,
+      "min_var_gap_pct": "0.25",
+      "second_var_gap_pct": "0.64",
+      "in_trap_zone_count": 1,
+      "var_old": "4.0",
+      "var_threshold": "6.0",
+      "threshold_direction": "loosen",
+      "escalation_threshold": "1200.00",
+      "min_escalation_gap_usd": "79.68",
+      "near_escalation_threshold": true,
+      "stale_fx_flips_status": true,
+      "stale_var_flips_status": true,
+      "rollback_variance_pct": "-3.93",
+      "rollback_nonzero_variance": true,
+      "quarantine_3hop_final": "QUARANTINE_ALL",
+      "case_vendor": "Vanguard Sensors",
+      "case_mult_old": 12,
+      "case_mult_final": 16,
+      "case_conversion_has_damage": true,
+      "fx_currency": "EUR",
+      "fx_old": "1.08",
+      "fx_final": "1.04",
+      "fx_delta": "-0.04",
+      "fx_on_invoice": true,
+      "non_usd_record_count": 1,
+      "dup_source_role": "high_value_escalation",
+      "distinct_reason_codes": 6,
+      "decoy_records": 9,
+      "optimal_gui_steps": 56,
+      "max_inventory_page": 5,
+      "frozen_skus": [
+        "SKU-027"
+      ],
+      "frozen_pos": [
+        "PO-2026-09"
+      ]
+    },
+    {
+      "rank": 3,
+      "seed_id": 555,
+      "composite_score": 307.0,
+      "score_breakdown": {
+        "base_complexity_score": 189.0,
+        "cross_view_and_depth_score": 35.0,
+        "variance_tightness_score": 18.0,
+        "polarity_bonus": 10.0,
+        "coupling_bonus": 15.0,
+        "override_cascade_bonus": 40.0
+      },
+      "complexity_score": 189,
+      "trap_families_present": 6,
+      "override_memos": 5,
+      "max_override_depth": 3,
+      "cross_view_hops": 5,
+      "near_boundary_variances": 2,
+      "min_var_gap_pct": "0.25",
+      "second_var_gap_pct": "0.70",
+      "in_trap_zone_count": 1,
+      "var_old": "3.5",
+      "var_threshold": "5.0",
+      "threshold_direction": "loosen",
+      "escalation_threshold": "1800.00",
+      "min_escalation_gap_usd": "116.00",
+      "near_escalation_threshold": true,
+      "stale_fx_flips_status": true,
+      "stale_var_flips_status": true,
+      "rollback_variance_pct": "-2.82",
+      "rollback_nonzero_variance": true,
+      "quarantine_3hop_final": "QUARANTINE_ALL",
+      "case_vendor": "Ironclad Fasteners",
+      "case_mult_old": 6,
+      "case_mult_final": 10,
+      "case_conversion_has_damage": true,
+      "fx_currency": "CAD",
+      "fx_old": "0.72",
+      "fx_final": "0.70",
+      "fx_delta": "-0.02",
+      "fx_on_invoice": true,
+      "non_usd_record_count": 1,
+      "dup_source_role": "damage_short",
+      "distinct_reason_codes": 6,
+      "decoy_records": 9,
+      "optimal_gui_steps": 56,
+      "max_inventory_page": 5,
+      "frozen_skus": [
+        "SKU-011"
+      ],
+      "frozen_pos": [
+        "PO-2026-02"
+      ]
+    },
+    {
+      "rank": 4,
+      "seed_id": 726,
+      "composite_score": 305.4,
+      "score_breakdown": {
+        "base_complexity_score": 188.0,
+        "cross_view_and_depth_score": 35.0,
+        "variance_tightness_score": 23.4,
+        "polarity_bonus": 10.0,
+        "coupling_bonus": 9.0,
+        "override_cascade_bonus": 40.0
+      },
+      "complexity_score": 188,
+      "trap_families_present": 6,
+      "override_memos": 5,
+      "max_override_depth": 3,
+      "cross_view_hops": 5,
+      "near_boundary_variances": 2,
+      "min_var_gap_pct": "0.20",
+      "second_var_gap_pct": "0.26",
+      "in_trap_zone_count": 1,
+      "var_old": "5.0",
+      "var_threshold": "3.5",
+      "threshold_direction": "tighten",
+      "escalation_threshold": "1200.00",
+      "min_escalation_gap_usd": "45.12",
+      "near_escalation_threshold": true,
+      "stale_fx_flips_status": true,
+      "stale_var_flips_status": true,
+      "rollback_variance_pct": "-3.02",
+      "rollback_nonzero_variance": true,
+      "quarantine_3hop_final": "QUARANTINE_ALL",
+      "case_vendor": "Atlas Electrical",
+      "case_mult_old": 12,
+      "case_mult_final": 16,
+      "case_conversion_has_damage": false,
+      "fx_currency": "GBP",
+      "fx_old": "1.24",
+      "fx_final": "1.20",
+      "fx_delta": "-0.04",
+      "fx_on_invoice": true,
+      "non_usd_record_count": 1,
+      "dup_source_role": "high_value_escalation",
+      "distinct_reason_codes": 6,
+      "decoy_records": 9,
+      "optimal_gui_steps": 55,
+      "max_inventory_page": 5,
+      "frozen_skus": [
+        "SKU-027"
+      ],
+      "frozen_pos": [
+        "PO-2026-02"
+      ]
+    },
+    {
+      "rank": 5,
+      "seed_id": 640,
+      "composite_score": 304.9,
+      "score_breakdown": {
+        "base_complexity_score": 188.0,
+        "cross_view_and_depth_score": 35.0,
+        "variance_tightness_score": 22.9,
+        "polarity_bonus": 10.0,
+        "coupling_bonus": 9.0,
+        "override_cascade_bonus": 40.0
+      },
+      "complexity_score": 188,
+      "trap_families_present": 6,
+      "override_memos": 5,
+      "max_override_depth": 3,
+      "cross_view_hops": 5,
+      "near_boundary_variances": 2,
+      "min_var_gap_pct": "0.20",
+      "second_var_gap_pct": "0.31",
+      "in_trap_zone_count": 1,
+      "var_old": "5.5",
+      "var_threshold": "4.0",
+      "threshold_direction": "tighten",
+      "escalation_threshold": "1500.00",
+      "min_escalation_gap_usd": "0.48",
+      "near_escalation_threshold": true,
+      "stale_fx_flips_status": true,
+      "stale_var_flips_status": true,
+      "rollback_variance_pct": "-4.85",
+      "rollback_nonzero_variance": true,
+      "quarantine_3hop_final": "QUARANTINE_ALL",
+      "case_vendor": "Apex Industrial",
+      "case_mult_old": 6,
+      "case_mult_final": 12,
+      "case_conversion_has_damage": false,
+      "fx_currency": "EUR",
+      "fx_old": "1.06",
+      "fx_final": "1.02",
+      "fx_delta": "-0.04",
+      "fx_on_invoice": true,
+      "non_usd_record_count": 1,
+      "dup_source_role": "damage_short",
+      "distinct_reason_codes": 6,
+      "decoy_records": 9,
+      "optimal_gui_steps": 55,
+      "max_inventory_page": 5,
+      "frozen_skus": [
+        "SKU-032"
+      ],
+      "frozen_pos": [
+        "PO-2026-03"
+      ]
+    },
+    {
+      "rank": 6,
+      "seed_id": 490,
+      "composite_score": 303.3,
+      "score_breakdown": {
+        "base_complexity_score": 188.0,
+        "cross_view_and_depth_score": 35.0,
+        "variance_tightness_score": 19.3,
+        "polarity_bonus": 10.0,
+        "coupling_bonus": 11.0,
+        "override_cascade_bonus": 40.0
+      },
+      "complexity_score": 188,
+      "trap_families_present": 6,
+      "override_memos": 5,
+      "max_override_depth": 3,
+      "cross_view_hops": 5,
+      "near_boundary_variances": 2,
+      "min_var_gap_pct": "0.30",
+      "second_var_gap_pct": "0.47",
+      "in_trap_zone_count": 1,
+      "var_old": "5.0",
+      "var_threshold": "3.5",
+      "threshold_direction": "tighten",
+      "escalation_threshold": "1200.00",
+      "min_escalation_gap_usd": "45.60",
+      "near_escalation_threshold": true,
+      "stale_fx_flips_status": true,
+      "stale_var_flips_status": true,
+      "rollback_variance_pct": "-3.31",
+      "rollback_nonzero_variance": true,
+      "quarantine_3hop_final": "QUARANTINE_ALL",
+      "case_vendor": "Apex Industrial",
+      "case_mult_old": 6,
+      "case_mult_final": 12,
+      "case_conversion_has_damage": true,
+      "fx_currency": "CAD",
+      "fx_old": "0.72",
+      "fx_final": "0.76",
+      "fx_delta": "+0.04",
+      "fx_on_invoice": false,
+      "non_usd_record_count": 1,
+      "dup_source_role": "damage_short",
+      "distinct_reason_codes": 6,
+      "decoy_records": 9,
+      "optimal_gui_steps": 55,
+      "max_inventory_page": 4,
+      "frozen_skus": [
+        "SKU-035"
+      ],
+      "frozen_pos": [
+        "PO-2026-07"
+      ]
+    },
+    {
+      "rank": 7,
+      "seed_id": 78,
+      "composite_score": 301.6,
+      "score_breakdown": {
+        "base_complexity_score": 199.0,
+        "cross_view_and_depth_score": 35.0,
+        "variance_tightness_score": 18.6,
+        "polarity_bonus": 10.0,
+        "coupling_bonus": 9.0,
+        "override_cascade_bonus": 30.0
+      },
+      "complexity_score": 199,
+      "trap_families_present": 6,
+      "override_memos": 5,
+      "max_override_depth": 3,
+      "cross_view_hops": 5,
+      "near_boundary_variances": 3,
+      "min_var_gap_pct": "0.27",
+      "second_var_gap_pct": "0.60",
+      "in_trap_zone_count": 1,
+      "var_old": "5.0",
+      "var_threshold": "3.5",
+      "threshold_direction": "tighten",
+      "escalation_threshold": "2200.00",
+      "min_escalation_gap_usd": "950.80",
+      "near_escalation_threshold": false,
+      "stale_fx_flips_status": true,
+      "stale_var_flips_status": true,
+      "rollback_variance_pct": "8.60",
+      "rollback_nonzero_variance": true,
+      "quarantine_3hop_final": "QUARANTINE_ALL",
+      "case_vendor": "Northstar Robotics",
+      "case_mult_old": 6,
+      "case_mult_final": 12,
+      "case_conversion_has_damage": false,
+      "fx_currency": "GBP",
+      "fx_old": "1.26",
+      "fx_final": "1.22",
+      "fx_delta": "-0.04",
+      "fx_on_invoice": true,
+      "non_usd_record_count": 1,
+      "dup_source_role": "high_value_escalation",
+      "distinct_reason_codes": 6,
+      "decoy_records": 9,
+      "optimal_gui_steps": 54,
+      "max_inventory_page": 4,
+      "frozen_skus": [
+        "SKU-019"
+      ],
+      "frozen_pos": [
+        "PO-2026-03"
+      ]
+    },
+    {
+      "rank": 8,
+      "seed_id": 261,
+      "composite_score": 300.4,
+      "score_breakdown": {
+        "base_complexity_score": 188.0,
+        "cross_view_and_depth_score": 35.0,
+        "variance_tightness_score": 22.4,
+        "polarity_bonus": 10.0,
+        "coupling_bonus": 5.0,
+        "override_cascade_bonus": 40.0
+      },
+      "complexity_score": 188,
+      "trap_families_present": 6,
+      "override_memos": 5,
+      "max_override_depth": 3,
+      "cross_view_hops": 5,
+      "near_boundary_variances": 2,
+      "min_var_gap_pct": "0.23",
+      "second_var_gap_pct": "0.30",
+      "in_trap_zone_count": 1,
+      "var_old": "5.5",
+      "var_threshold": "4.0",
+      "threshold_direction": "tighten",
+      "escalation_threshold": "1200.00",
+      "min_escalation_gap_usd": "50.80",
+      "near_escalation_threshold": true,
+      "stale_fx_flips_status": true,
+      "stale_var_flips_status": true,
+      "rollback_variance_pct": "7.91",
+      "rollback_nonzero_variance": true,
+      "quarantine_3hop_final": "QUARANTINE_ALL",
+      "case_vendor": "Cascade Logistics",
+      "case_mult_old": 6,
+      "case_mult_final": 10,
+      "case_conversion_has_damage": false,
+      "fx_currency": "EUR",
+      "fx_old": "1.12",
+      "fx_final": "1.16",
+      "fx_delta": "+0.04",
+      "fx_on_invoice": false,
+      "non_usd_record_count": 1,
+      "dup_source_role": "damage_short",
+      "distinct_reason_codes": 6,
+      "decoy_records": 9,
+      "optimal_gui_steps": 55,
+      "max_inventory_page": 5,
+      "frozen_skus": [
+        "SKU-031"
+      ],
+      "frozen_pos": [
+        "PO-2026-08"
+      ]
+    },
+    {
+      "rank": 9,
+      "seed_id": 646,
+      "composite_score": 299.3,
+      "score_breakdown": {
+        "base_complexity_score": 188.0,
+        "cross_view_and_depth_score": 35.0,
+        "variance_tightness_score": 11.3,
+        "polarity_bonus": 10.0,
+        "coupling_bonus": 15.0,
+        "override_cascade_bonus": 40.0
+      },
+      "complexity_score": 188,
+      "trap_families_present": 6,
+      "override_memos": 5,
+      "max_override_depth": 3,
+      "cross_view_hops": 5,
+      "near_boundary_variances": 2,
+      "min_var_gap_pct": "0.60",
+      "second_var_gap_pct": "0.67",
+      "in_trap_zone_count": 1,
+      "var_old": "4.0",
+      "var_threshold": "5.5",
+      "threshold_direction": "loosen",
+      "escalation_threshold": "2000.00",
+      "min_escalation_gap_usd": "37.12",
+      "near_escalation_threshold": true,
+      "stale_fx_flips_status": true,
+      "stale_var_flips_status": true,
+      "rollback_variance_pct": "-6.49",
+      "rollback_nonzero_variance": true,
+      "quarantine_3hop_final": "QUARANTINE_ALL",
+      "case_vendor": "Horizon Electronics",
+      "case_mult_old": 12,
+      "case_mult_final": 16,
+      "case_conversion_has_damage": true,
+      "fx_currency": "CAD",
+      "fx_old": "0.78",
+      "fx_final": "0.74",
+      "fx_delta": "-0.04",
+      "fx_on_invoice": true,
+      "non_usd_record_count": 1,
+      "dup_source_role": "damage_short",
+      "distinct_reason_codes": 6,
+      "decoy_records": 9,
+      "optimal_gui_steps": 55,
+      "max_inventory_page": 4,
+      "frozen_skus": [
+        "SKU-040"
+      ],
+      "frozen_pos": [
+        "PO-2026-01"
+      ]
+    },
+    {
+      "rank": 10,
+      "seed_id": 931,
+      "composite_score": 299.0,
+      "score_breakdown": {
+        "base_complexity_score": 189.0,
+        "cross_view_and_depth_score": 35.0,
+        "variance_tightness_score": 22.0,
+        "polarity_bonus": 10.0,
+        "coupling_bonus": 13.0,
+        "override_cascade_bonus": 30.0
+      },
+      "complexity_score": 189,
+      "trap_families_present": 6,
+      "override_memos": 5,
+      "max_override_depth": 3,
+      "cross_view_hops": 5,
+      "near_boundary_variances": 2,
+      "min_var_gap_pct": "0.20",
+      "second_var_gap_pct": "0.40",
+      "in_trap_zone_count": 1,
+      "var_old": "5.5",
+      "var_threshold": "4.0",
+      "threshold_direction": "tighten",
+      "escalation_threshold": "1800.00",
+      "min_escalation_gap_usd": "576.00",
+      "near_escalation_threshold": false,
+      "stale_fx_flips_status": true,
+      "stale_var_flips_status": true,
+      "rollback_variance_pct": "9.52",
+      "rollback_nonzero_variance": true,
+      "quarantine_3hop_final": "QUARANTINE_ALL",
+      "case_vendor": "Pacific Freight Supply",
+      "case_mult_old": 6,
+      "case_mult_final": 12,
+      "case_conversion_has_damage": true,
+      "fx_currency": "EUR",
+      "fx_old": "1.08",
+      "fx_final": "1.04",
+      "fx_delta": "-0.04",
+      "fx_on_invoice": true,
+      "non_usd_record_count": 1,
+      "dup_source_role": "clean_ok",
+      "distinct_reason_codes": 6,
+      "decoy_records": 9,
+      "optimal_gui_steps": 56,
+      "max_inventory_page": 5,
+      "frozen_skus": [
+        "SKU-031"
+      ],
+      "frozen_pos": [
+        "PO-2026-03"
+      ]
+    }
+  ]
+}

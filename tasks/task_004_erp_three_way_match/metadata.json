@@ -1,0 +1,12 @@
+{
+  "task_id": "task_004_erp_three_way_match",
+  "domain": "erp_three_way_match",
+  "difficulty": "frontier_hard",
+  "seed_id": 378,
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "total_steps": 56,
+  "determinism": "3/3"
+}

@@ -35,6 +35,8 @@ FORBIDDEN_IMAGE_ENTRIES = {
     "gold_solution",
     "eval_reports",
     "failure_traces",
+    "parametric",
+    "expected_state.json",
     "run_eval.py",
     "record_gold.py",
     "metadata.json",
@@ -49,6 +51,8 @@ OUTPUT_FILES_EXCLUDED_FROM_PROMPT = {
     "eval_report.json",
     "eval_report_nemotron550b.json",
     "pack_validation_report.json",
+    "expected_state.json",
+    "seed_data.json",
     "verify.py",
     "prompt.md",
     "seed.py",
@@ -85,14 +89,8 @@ def run_cmd(cmd: list[str], *, cwd: Path, check: bool = True) -> subprocess.Comp
     )
 
 
-def build_and_audit_image(task_dir: Path, image_name: str) -> list[str]:
-    """Build the task Docker image and verify anti-leak exclusions inside /app."""
-    dockerfile = task_dir / "Dockerfile"
-    if not dockerfile.is_file():
-        raise FileNotFoundError(f"Missing Dockerfile in {task_dir}")
-
-    run_cmd(["docker", "build", "-t", image_name, "."], cwd=task_dir)
-
+def audit_image_anti_leak(task_dir: Path, image_name: str) -> list[str]:
+    """Verify anti-leak exclusions inside /app for an existing Docker image."""
     ls_proc = run_cmd(
         ["docker", "run", "--rm", "--entrypoint", "ls", image_name, "-A", "/app"],
         cwd=task_dir,
@@ -104,6 +102,16 @@ def build_and_audit_image(task_dir: Path, image_name: str) -> list[str]:
             f"Image {image_name} failed anti-leak audit; forbidden entries in /app: {leaked}"
         )
     return actual_entries
+
+
+def build_and_audit_image(task_dir: Path, image_name: str) -> list[str]:
+    """Build the task Docker image and verify anti-leak exclusions inside /app."""
+    dockerfile = task_dir / "Dockerfile"
+    if not dockerfile.is_file():
+        raise FileNotFoundError(f"Missing Dockerfile in {task_dir}")
+
+    run_cmd(["docker", "build", "-t", image_name, "."], cwd=task_dir)
+    return audit_image_anti_leak(task_dir, image_name)
 
 
 def remove_container_if_exists(container_name: str, cwd: Path) -> None:
@@ -168,43 +176,62 @@ def start_fresh_container(
     image_name: str,
     container_name: str,
     container_port: int = CONTAINER_PORT,
+    seed_dir: Path | None = None,
+    input_filenames: list[str] | None = None,
 ) -> str:
     """Start a fresh container bound to a dynamic free host port (-p 0:5000) and wait for readiness."""
     remove_container_if_exists(container_name, task_dir)
-    run_cmd(
-        [
-            "docker",
-            "run",
-            "-d",
-            "--name",
-            container_name,
-            "-p",
-            f"0:{container_port}",
-            image_name,
-        ],
-        cwd=task_dir,
-    )
+    cmd = [
+        "docker",
+        "run",
+        "-d",
+        "--name",
+        container_name,
+        "-p",
+        f"0:{container_port}",
+    ]
+    if seed_dir is not None:
+        resolved_seed = seed_dir.resolve()
+        seed_json = resolved_seed / "seed_data.json"
+        if seed_json.is_file():
+            cmd.extend(["-v", f"{seed_json}:/app/seed_data.json:ro", "-e", "ERP_FORCE_RESEED=1"])
+        for filename in input_filenames or []:
+            candidate = resolved_seed / filename
+            if candidate.is_file() and filename not in OUTPUT_FILES_EXCLUDED_FROM_PROMPT:
+                cmd.extend(["-v", f"{candidate}:/app/{filename}:ro"])
+    cmd.append(image_name)
+    run_cmd(cmd, cwd=task_dir)
     host_port = get_mapped_host_port(container_name, container_port, task_dir)
     base_url = f"http://127.0.0.1:{host_port}"
     wait_for_server(container_name, base_url, task_dir)
     return base_url
 
 
-def collect_task_input_files(task_dir: Path, prompt_text: str) -> list[tuple[str, str]]:
+def collect_task_input_files(
+    task_dir: Path,
+    prompt_text: str,
+    *,
+    seed_dir: Path | None = None,
+) -> list[tuple[str, str]]:
     """Collect ground-truth input files (e.g. physical_audit.csv) referenced by the task."""
     candidates: list[str] = []
-    if (task_dir / "physical_audit.csv").is_file():
+    search_dirs = [seed_dir, task_dir] if seed_dir is not None else [task_dir]
+    if any((d / "physical_audit.csv").is_file() for d in search_dirs):
         candidates.append("physical_audit.csv")
 
     for match in re.findall(r"\b([A-Za-z0-9._-]+\.(?:csv|json|txt))\b", prompt_text):
         if match in OUTPUT_FILES_EXCLUDED_FROM_PROMPT or match in candidates:
             continue
-        if (task_dir / match).is_file():
+        if any((d / match).is_file() for d in search_dirs):
             candidates.append(match)
 
     collected: list[tuple[str, str]] = []
     for filename in candidates:
-        collected.append((filename, (task_dir / filename).read_text(encoding="utf-8")))
+        for base in search_dirs:
+            path = base / filename
+            if path.is_file():
+                collected.append((filename, path.read_text(encoding="utf-8")))
+                break
     return collected
 
 
@@ -527,14 +554,31 @@ def parse_verifier_failures(output: str, returncode: int) -> list[str]:
     return reasons or [f"verify.py exited with code {returncode}"]
 
 
-def run_verifier_in_container(verify_path: Path, container_name: str, cwd: Path) -> tuple[bool, list[str], str]:
-    """Inject verify.py into /app via docker cp, execute it, and return status + failures."""
+def run_verifier_in_container(
+    verify_path: Path,
+    container_name: str,
+    cwd: Path,
+    *,
+    expected_state_path: Path | None = None,
+) -> tuple[bool, list[str], str]:
+    """Inject verify.py (and optional expected_state.json) out-of-band, execute, and clean up."""
     run_cmd(["docker", "cp", str(verify_path), f"{container_name}:/app/verify.py"], cwd=cwd)
-    proc = run_cmd(
-        ["docker", "exec", container_name, "python3", "/app/verify.py"],
-        cwd=cwd,
-        check=False,
-    )
+    exec_cmd = ["docker", "exec"]
+    if expected_state_path is not None and expected_state_path.is_file():
+        run_cmd(
+            ["docker", "cp", str(expected_state_path), f"{container_name}:/tmp/expected_state.json"],
+            cwd=cwd,
+        )
+        exec_cmd.extend(["-e", "VERIFY_EXPECTED_STATE_PATH=/tmp/expected_state.json"])
+    exec_cmd.extend([container_name, "python3", "/app/verify.py"])
+    try:
+        proc = run_cmd(exec_cmd, cwd=cwd, check=False)
+    finally:
+        run_cmd(
+            ["docker", "exec", container_name, "rm", "-f", "/app/verify.py", "/tmp/expected_state.json"],
+            cwd=cwd,
+            check=False,
+        )
     output = "\n".join(part for part in (proc.stdout.strip(), proc.stderr.strip()) if part)
     passed = proc.returncode == 0
     failures = parse_verifier_failures(output, proc.returncode)
@@ -549,6 +593,9 @@ def run_benchmark(
     max_steps: int = MAX_STEPS_DEFAULT,
     run_id: str = "01",
     container_port: int = CONTAINER_PORT,
+    image_name: str | None = None,
+    no_build: bool = False,
+    seed_dir: Path | None = None,
 ) -> dict[str, object]:
     """Run the blind OpenRouter GUI benchmark against task_dir and write per-model report JSON."""
     api_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
@@ -565,24 +612,40 @@ def run_benchmark(
     if not verify_path.is_file():
         raise FileNotFoundError(f"Missing verify.py in {task_dir}")
 
+    resolved_seed_dir: Path | None = None
+    expected_state_path: Path | None = None
+    if seed_dir is not None:
+        resolved_seed_dir = seed_dir.resolve()
+        if not resolved_seed_dir.is_dir():
+            raise FileNotFoundError(f"Seed directory not found: {seed_dir}")
+        candidate_state = resolved_seed_dir / "expected_state.json"
+        if candidate_state.is_file():
+            expected_state_path = candidate_state
+
     prompt_text = prompt_path.read_text(encoding="utf-8")
     report_filename = resolve_report_filename(prompt_text)
-    input_files = collect_task_input_files(task_dir, prompt_text)
+    input_files = collect_task_input_files(task_dir, prompt_text, seed_dir=resolved_seed_dir)
+    input_filenames = [name for name, _ in input_files]
     system_prompt = build_system_prompt(report_filename)
 
     safe_model = sanitize_name(model)
     safe_task = sanitize_name(task_dir.name).lower()
-    image_name = f"bench-{safe_task}"
+    artifact_stem = (
+        f"{safe_model}_{sanitize_name(resolved_seed_dir.name)}"
+        if resolved_seed_dir is not None
+        else safe_model
+    )
+    resolved_image_name = image_name or f"bench-{safe_task}"
     container_name = f"bench-{safe_task}-{os.getpid()}"
 
     trace_dir = task_dir / "failure_traces"
-    trace_rel = f"failure_traces/{safe_model}_run_{run_id}.jsonl"
+    trace_rel = f"failure_traces/{artifact_stem}_run_{run_id}.jsonl"
     trace_path = task_dir / trace_rel
-    frames_rel_dir = f"failure_traces/{safe_model}_run_{run_id}_frames"
+    frames_rel_dir = f"failure_traces/{artifact_stem}_run_{run_id}_frames"
     frames_dir = task_dir / frames_rel_dir
 
     reports_dir = task_dir / "eval_reports"
-    report_path = reports_dir / f"{safe_model}.json"
+    report_path = reports_dir / f"{artifact_stem}.json"
 
     trace_dir.mkdir(parents=True, exist_ok=True)
     frames_dir.mkdir(parents=True, exist_ok=True)
@@ -592,7 +655,10 @@ def run_benchmark(
     if trace_path.exists():
         trace_path.unlink()
 
-    build_and_audit_image(task_dir, image_name)
+    if no_build:
+        audit_image_anti_leak(task_dir, resolved_image_name)
+    else:
+        build_and_audit_image(task_dir, resolved_image_name)
 
     steps_taken = 0
     passed = False
@@ -603,9 +669,11 @@ def run_benchmark(
     try:
         base_url = start_fresh_container(
             task_dir=task_dir,
-            image_name=image_name,
+            image_name=resolved_image_name,
             container_name=container_name,
             container_port=container_port,
+            seed_dir=resolved_seed_dir,
+            input_filenames=input_filenames,
         )
         history: list[str] = []
         latest_notes = ""
@@ -723,6 +791,7 @@ def run_benchmark(
             verify_path,
             container_name=container_name,
             cwd=task_dir,
+            expected_state_path=expected_state_path,
         )
         print("\n" + verify_output)
         if infra_error:
@@ -740,6 +809,8 @@ def run_benchmark(
         "infra_error": infra_error,
         "trace_path": trace_rel,
     }
+    if resolved_seed_dir is not None:
+        report["seed_dir"] = str(resolved_seed_dir)
     report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return report
 
@@ -776,12 +847,31 @@ def parse_args() -> argparse.Namespace:
         default="01",
         help="Run identifier suffix for trace filename (default: 01).",
     )
+    parser.add_argument(
+        "--image-name",
+        default=None,
+        help="Optional Docker image name override (defaults to bench-<task>).",
+    )
+    parser.add_argument(
+        "--no-build",
+        action="store_true",
+        help="Reuse an existing Docker image without running docker build (still runs anti-leak audit).",
+    )
+    parser.add_argument(
+        "--seed-dir",
+        default=None,
+        help=(
+            "Optional directory containing runtime seed overrides (seed_data.json, raw CSV inputs, "
+            "and optional expected_state.json injected only during post-run verification)."
+        ),
+    )
     return parser.parse_args()
 
 
 def main() -> int:
     """Execute the generalized benchmark runner and exit 0 on pass or 1 on fail/error."""
     args = parse_args()
+    seed_dir = Path(args.seed_dir) if args.seed_dir else None
     try:
         task_dir = resolve_task_dir(args.task_dir)
         report = run_benchmark(
@@ -790,13 +880,21 @@ def main() -> int:
             delay=args.delay,
             max_steps=args.max_steps,
             run_id=args.run_id,
+            image_name=args.image_name,
+            no_build=args.no_build,
+            seed_dir=seed_dir,
         )
     except Exception as exc:
         print(f"Benchmark error: {exc}", file=sys.stderr)
         return 1
 
     safe_model = sanitize_name(args.model)
-    out_file = task_dir / "eval_reports" / f"{safe_model}.json"
+    artifact_stem = (
+        f"{safe_model}_{sanitize_name(seed_dir.resolve().name)}"
+        if seed_dir is not None
+        else safe_model
+    )
+    out_file = task_dir / "eval_reports" / f"{artifact_stem}.json"
     print(
         f"\nSaved {out_file}: task={report['task']} model={report['model']} "
         f"passed={report['passed']} steps_taken={report['steps_taken']}"

@@ -1,0 +1,9 @@
+invoice_id,po_id,sku,added_available,added_quarantine,final_po_status,final_invoice_status,net_payable_amount,price_variance_pct,dispute_flag,reason_code
+INV-2026-01,PO-2026-09,SKU-014,0,32,Closed,Quarantined,0.00,2.64,false,LOT_RECALL
+INV-2026-02,PO-2026-06,SKU-027,0,0,OnHold,Rejected,0.00,-3.84,false,ROLLBACK_REVERSAL
+INV-2026-03,PO-2026-01,SKU-041,0,25,Closed,Quarantined,0.00,0.00,false,LOT_RECALL
+INV-2026-05,PO-2026-07,SKU-015,31,0,Closed,Escalated,2666.00,0.00,false,RECEIPT_OK
+INV-2026-07,PO-2026-03,SKU-023,36,12,Disputed,Escalated,1126.44,4.30,true,CASE_CONVERSION
+INV-2026-08,PO-2026-04,SKU-031,20,6,Partial,Approved,494.20,2.96,false,DAMAGE_SPLIT
+INV-2026-09,PO-2026-02,SKU-012,28,0,Closed,Approved,560.00,0.00,false,RECEIPT_OK
+INV-2026-10,PO-2026-08,SKU-038,32,0,Disputed,Escalated,992.00,0.00,true,SHORT_SHIP_HOLD

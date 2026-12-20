@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-19T15:14:31Z",
-  "total_tasks": 3,
-  "passed_tasks": 3,
+  "generated_at": "2026-12-20T13:38:52Z",
+  "total_tasks": 4,
+  "passed_tasks": 4,
   "failed_tasks": 0,
   "all_passed": true,
   "results": [
@@ -96,6 +96,41 @@
           "passed": true,
           "details": [
             "Confirmed untouched container failed verify.py as expected (32 output lines)."
+          ]
+        },
+        "gold_determinism": {
+          "passed": true,
+          "details": [
+            "run_eval.py passed (exit=0, 3/3, 1280x720 frames verified)."
+          ]
+        }
+      },
+      "failures": []
+    },
+    {
+      "task": "task_004_erp_three_way_match",
+      "task_dir": "tasks/task_004_erp_three_way_match",
+      "passed": true,
+      "image_app_files": [
+        "app.py",
+        "inventory.db",
+        "seed.py",
+        "seed_data.json",
+        "vendor_invoices.csv"
+      ],
+      "checks": {
+        "required_files": {
+          "passed": true,
+          "details": []
+        },
+        "anti_leak": {
+          "passed": true,
+          "details": []
+        },
+        "zero_action_baseline": {
+          "passed": true,
+          "details": [
+            "Confirmed untouched container failed verify.py as expected (61 output lines)."
           ]
         },
         "gold_determinism": {

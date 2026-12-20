@@ -25,3 +25,5 @@ env/
 *.mov
 tasks/*/inventory.db
 tasks/*/failure_traces/*_frames/
+eval_matrix_runs/
+.env
